@@ -400,6 +400,7 @@ export function MedicionesBioflocPanel({
           rows={rows}
           rowKey={(row: MedicionBiofloc) => row.id}
           empty="No hay mediciones Biofloc."
+          maxVisibleRows={compact ? undefined : 10}
           columns={[
             { key: "fecha", header: "Fecha/hora", render: (row) => formatDateTime(row.fecha_hora) },
             ...(!loteId
