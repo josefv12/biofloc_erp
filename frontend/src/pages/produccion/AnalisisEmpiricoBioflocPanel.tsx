@@ -130,6 +130,7 @@ export function AnalisisEmpiricoBioflocPanel({ loteId }: { loteId: number }) {
                 </div>
               </dl>
               <p className="mt-3 text-xs text-[var(--bf-muted)]">{item.motivo}</p>
+              {item.contexto_alimentacion.length > 0 ? <p className="mt-2 text-xs text-[var(--bf-muted)]">Se contrastó también la alimentación registrada en las ventanas de 48 horas previas y 72 horas posteriores a cada aplicación.</p> : null}
               {item.cambios_solidos.length ? (
                 <div className="mt-3 border-t border-[var(--bf-border)] pt-2">
                   <p className="mb-1 text-xs font-medium text-[var(--bf-muted)]">Cambios observados en sólidos (mL/L)</p>
@@ -147,6 +148,7 @@ export function AnalisisEmpiricoBioflocPanel({ loteId }: { loteId: number }) {
 
       <p className="mt-4 rounded-lg border border-amber-300/50 bg-amber-50/50 px-3 py-2 text-xs text-amber-900">
         {data.reglas.limitacion} La comparación temporal es descriptiva: no demuestra causalidad ni autoriza una aplicación.
+        {` ${data.reglas.siguiente_paso}`}
         Las recomendaciones no modifican el historial ni descuentan inventario.
       </p>
     </section>
