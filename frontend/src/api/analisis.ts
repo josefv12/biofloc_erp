@@ -42,6 +42,9 @@ export type AnalisisEmpiricoBiofloc = {
     ultima_medicion_agua: string | null;
     alimentacion_registrada_por_unidad: Record<string, number>;
     registros_alimentacion: number;
+    poblacion_estimada_peces: number;
+    peso_promedio_ultimo_g: number | null;
+    biomasa_estimada_kg: number | null;
   };
   variables_agua_recientes: Record<string, { valor: number; unidad: string; fecha: string }>;
   insumos: Record<string, {
