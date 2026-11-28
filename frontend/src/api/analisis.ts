@@ -47,7 +47,8 @@ export type AnalisisEmpiricoBiofloc = {
   insumos: Record<string, {
     nombre: string;
     aplicaciones_registradas: number;
-    cantidad_total: number;
+    cantidad_total: number | null;
+    cantidades_por_unidad: Record<string, number>;
     unidad: string | null;
     primera_aplicacion: string | null;
     ultima_aplicacion: string | null;
