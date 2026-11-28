@@ -68,3 +68,19 @@ def comparativo_estanques(
         estanque_id=estanque_id,
         incluir_historial=incluir_historial,
     )
+
+
+@router.get("/lotes/{lote_id}/biofloc-empirico")
+def analizar_biofloc_empirico(
+    lote_id: int,
+    db: Session = Depends(get_db),
+    current_user: Usuario = Depends(get_current_user),
+):
+    """Análisis histórico observacional de insumos Biofloc; nunca aplica ni descuenta inventario."""
+    _require_roles(current_user, db, ROLES_LECTURA)
+    from app.services.analisis_empirico_biofloc import analizar_aplicaciones_empiricas
+
+    resultado = analizar_aplicaciones_empiricas(db, lote_id)
+    if resultado is None:
+        raise HTTPException(status_code=404, detail="Lote no encontrado")
+    return resultado
