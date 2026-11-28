@@ -77,15 +77,17 @@ def analizar_aplicaciones_empiricas(db: Session, lote_id: int) -> dict:
     por_insumo = {}
     for key, (needle, _) in INSUMOS.items():
         eventos = [a for a in aplicaciones if needle in (a["insumo"] or "").lower()]
-        total = sum(float(a["cantidad"] or 0) for a in eventos)
+        totales_unidad = {}
+        for evento in eventos:
+            unidad = evento["unidad"] or "N/D"
+            totales_unidad[unidad] = totales_unidad.get(unidad, 0) + float(evento["cantidad"] or 0)
         pares_solidos = []
         pares_agua = {}
         for evento in eventos:
             par = emparejar(evento, bio_ordenado, "volumen_sedimentable")
             if par:
                 pares_solidos.append(par)
-            for medicion in agua_ordenada:
-                nombre = medicion["parametro"]
+            for nombre in {m["parametro"] for m in agua_ordenada}:
                 grupo = [m for m in agua_ordenada if m["parametro"] == nombre]
                 par_agua = emparejar(evento, grupo, "valor")
                 if par_agua:
@@ -96,8 +98,9 @@ def analizar_aplicaciones_empiricas(db: Session, lote_id: int) -> dict:
         por_insumo[key] = {
             "nombre": key.replace("_", " ").title(),
             "aplicaciones_registradas": len(eventos),
-            "cantidad_total": round(total, 4),
-            "unidad": next((a["unidad"] for a in reversed(eventos) if a["unidad"]), None),
+            "cantidades_por_unidad": {u: round(v, 4) for u, v in totales_unidad.items()},
+            "cantidad_total": round(next(iter(totales_unidad.values())), 4) if len(totales_unidad) == 1 else None,
+            "unidad": next(iter(totales_unidad)) if len(totales_unidad) == 1 else None,
             "primera_aplicacion": eventos[0]["fecha_hora"].isoformat() if eventos else None,
             "ultima_aplicacion": eventos[-1]["fecha_hora"].isoformat() if eventos else None,
             "pares_solidos_antes_despues": len(pares_solidos),
