@@ -19,6 +19,7 @@ import {
   listParametrosAgua,
   listProductosActivos,
   listReferenciasBiofloc,
+  listReferenciasAplicacionBiofloc,
   listTiposAplicacionBiofloc,
   listUnidades,
 } from "../../api/operations";
@@ -796,115 +797,148 @@ export function AplicacionesBioflocPanel({
 export function RecomendacionTecnicaBiofloc({
   tipo,
   producto,
+  productoId,
   analisis,
   loading,
   error,
 }: {
   tipo: string;
   producto: string;
+  productoId?: number;
   analisis?: import("../../types/analisis").AnalisisLote;
   loading: boolean;
   error: unknown;
 }) {
+  const refsQuery = useQuery({
+    queryKey: ["referencias-aplicacion-biofloc", analisis?.especie.id, analisis?.indicadores.semana_cultivo],
+    queryFn: () => listReferenciasAplicacionBiofloc({
+      especie_id: analisis!.especie.id,
+      semana: analisis!.indicadores.semana_cultivo,
+      solo_activos: true,
+    }),
+    enabled: Boolean(analisis?.especie.id && analisis?.indicadores.semana_cultivo),
+    staleTime: 5 * 60_000,
+  });
   const tipoNormalizado = `${tipo} ${producto}`.toLocaleLowerCase();
   const esBicarbonato = /bicarbonato/.test(tipoNormalizado);
   const esMelaza = /melaza|fuente.?carbono/.test(tipoNormalizado);
   const esSal = /sal marina|salinidad|cloruro/.test(tipoNormalizado);
   const esProbiotico = /probi[oó]tico/.test(tipoNormalizado);
-
-  const medicionAlcalinidad = analisis?.agua.find((item) =>
-    /alcalinidad/.test(item.parametro.toLocaleLowerCase()),
-  );
+  const medicionAlcalinidad = [...(analisis?.agua ?? [])]
+    .filter((item) => /alcalinidad/.test(item.parametro.toLocaleLowerCase()))
+    .sort((a, b) => b.fecha_hora.localeCompare(a.fecha_hora))[0];
   const biomasa = analisis?.indicadores.biomasa_actual_kg;
-  const alimentoAcumulado = analisis?.indicadores.alimento_real_acumulado_kg;
   const ultimaBiofloc = analisis?.biofloc;
+  const volumenM3 = analisis?.indicadores.volumen_util_m3;
+  const poblacion = analisis?.indicadores.poblacion_estimada;
+  const referenciaSemanal = (refsQuery.data ?? []).find((item) => item.producto_id === productoId);
+  const cantidadReferenciaAjustada = referenciaSemanal && poblacion != null && referenciaSemanal.base_peces > 0
+    ? Number(referenciaSemanal.cantidad_referencia) * poblacion / referenciaSemanal.base_peces
+    : null;
 
-  let titulo = "Seleccione un producto para evaluar sus requisitos";
-  let motivo = "La recomendación se determina según el producto y los datos disponibles del lote.";
-  let formula = "";
+  // SRAC 4503 recommends maintaining biofloc alkalinity at 100–150 mg/L as CaCO3.
+  // Use the upper bound (150) as a literature comparison target, not as a farm-configured target.
+  const alcalinidadObjetivoBibliografico = 150;
+  const deltaAlcalinidad = medicionAlcalinidad
+    ? alcalinidadObjetivoBibliografico - Number(medicionAlcalinidad.valor)
+    : null;
+  const bicarbonatoPuroG = deltaAlcalinidad != null && volumenM3 != null && deltaAlcalinidad > 0
+    ? deltaAlcalinidad * Number(volumenM3) * 1.68
+    : deltaAlcalinidad != null && volumenM3 != null ? 0 : null;
+
+  const alimentoUltimoDiaKg = (() => {
+    const rows = analisis?.alimentacion_real ?? [];
+    if (!rows.length) return null;
+    const ultimaFecha = rows.reduce((max, row) => row.fecha_hora > max ? row.fecha_hora : max, rows[0].fecha_hora).slice(0, 10);
+    const total = rows.filter((row) => row.fecha_hora.slice(0, 10) === ultimaFecha)
+      .reduce((sum, row) => sum + (row.cantidad_kg == null ? 0 : Number(row.cantidad_kg)), 0);
+    return total > 0 ? total : null;
+  })();
+
+  let titulo = "Seleccione un producto";
+  let formula = "Elija un insumo Biofloc para consultar su referencia semanal y evaluar los datos del lote.";
+  let estado = "Seleccione un producto";
+  let resultado: string | null = null;
   let faltantes: string[] = [];
+  let justificacion = "";
 
-  if (esBicarbonato) {
+  if (!productoId) {
+    faltantes.push("Seleccione el producto para consultar su referencia de la semana.");
+  } else if (esBicarbonato) {
     titulo = "Bicarbonato de sodio · corrección de alcalinidad";
-    motivo = medicionAlcalinidad
-      ? `Última alcalinidad registrada: ${formatNumber(medicionAlcalinidad.valor, { maximumFractionDigits: 3 })} ${medicionAlcalinidad.unidad}, el ${formatDateTime(medicionAlcalinidad.fecha_hora)}.`
-      : "No existe una medición identificable de alcalinidad para este lote.";
-    formula = "g de NaHCO₃ = ((alcalinidad objetivo − alcalinidad actual) × volumen de agua en L × 1,68) / 1000. Ajustar por la fracción de pureza del producto.";
-    if (!medicionAlcalinidad) faltantes.push("Medición vigente de alcalinidad (mg/L como CaCO₃).");
-    faltantes.push("Alcalinidad objetivo aprobada para este cultivo y protocolo.");
-    faltantes.push("Volumen real de agua en litros (no solo dimensiones nominales del estanque).");
-    faltantes.push("Pureza o concentración de NaHCO₃ indicada en la ficha técnica.");
+    formula = "NaHCO₃ puro (g) = max(0, alcalinidad objetivo − alcalinidad actual) × volumen útil (m³) × 1,68.";
+    if (medicionAlcalinidad && volumenM3 != null) {
+      resultado = bicarbonatoPuroG == null ? null : `${formatNumber(bicarbonatoPuroG / 1000, { maximumFractionDigits: 3 })} kg de NaHCO₃ puro`;
+      estado = deltaAlcalinidad! <= 0
+        ? "No requiere corrección por esta referencia bibliográfica"
+        : "Equivalente teórico calculado; ajustar por pureza y protocolo";
+      justificacion = `Alcalinidad medida: ${formatNumber(medicionAlcalinidad.valor, { maximumFractionDigits: 2 })} ${medicionAlcalinidad.unidad} · ${formatDateTime(medicionAlcalinidad.fecha_hora)}. Comparación bibliográfica: 100–150 mg/L como CaCO₃.`;
+    } else {
+      estado = "No calculable";
+      if (!medicionAlcalinidad) faltantes.push("Medición de alcalinidad del lote.");
+      if (volumenM3 == null) faltantes.push("Volumen útil del estanque.");
+    }
+    faltantes.push("Pureza del bicarbonato para convertir el equivalente puro a producto comercial.");
+    faltantes.push("Confirmación del objetivo operativo del protocolo de la granja.");
   } else if (esMelaza) {
     titulo = "Melaza · aporte de carbono";
-    motivo = alimentoAcumulado == null
-      ? "El API no dispone de alimento acumulado convertible a kg."
-      : `Alimento acumulado registrado por el API: ${formatNumber(alimentoAcumulado, { maximumFractionDigits: 3 })} kg. Es un acumulado del ciclo, no una tasa diaria de nitrógeno.`;
-    formula = "El cálculo requiere estimar N a partir del alimento suministrado y su fracción proteica; después, C requerido según la relación C:N objetivo y conversión a melaza según su fracción de carbono disponible.";
-    faltantes.push("Alimento suministrado por intervalo de cálculo y porcentaje de proteína del alimento usado.");
-    faltantes.push("Criterio C:N objetivo definido por el protocolo técnico.");
-    faltantes.push("Contenido de carbono utilizable de esta melaza (ficha o análisis del lote).");
+    formula = "Melaza (kg/día) = [alimento (kg/día) × proteína × (1/6,25) × fracción de N excretado × C:N objetivo] ÷ carbono disponible de la melaza.";
+    estado = "Fórmula investigada; faltan entradas para dosis diaria";
+    justificacion = alimentoUltimoDiaKg == null
+      ? "No hay alimento convertible a kg en el último día registrado."
+      : `Alimento real registrado en el último día con datos: ${formatNumber(alimentoUltimoDiaKg, { maximumFractionDigits: 3 })} kg. No se infiere la proteína del nombre comercial del alimento.`;
+    faltantes.push("Porcentaje de proteína del alimento efectivamente suministrado.");
+    faltantes.push("Fracción de nitrógeno excretado y relación C:N aprobadas para el protocolo.");
+    faltantes.push("Porcentaje de carbono disponible de la melaza seleccionada.");
   } else if (esSal) {
     titulo = "Sal marina · ajuste de salinidad";
-    motivo = "No se calcula una cantidad sin salinidad medida y objetivo definido.";
-    formula = "Masa de sal = diferencia de concentración requerida × volumen real de agua, ajustada por la fracción efectiva de sales del producto y sus unidades.";
-    faltantes.push("Medición vigente de salinidad o cloruros con unidad identificada.");
-    faltantes.push("Objetivo de salinidad/cloruros definido por el protocolo del cultivo.");
-    faltantes.push("Volumen real de agua y composición de la sal marina.");
+    formula = "Sal (kg) = (salinidad objetivo − salinidad actual) × volumen de agua, ajustado por la fracción efectiva de sales del producto.";
+    estado = "No calculable con el catálogo actual";
+    faltantes.push("Medición de salinidad o cloruros, que aún no está registrada como parámetro del lote.");
+    faltantes.push("Objetivo operativo de salinidad/cloruros y composición de la sal seleccionada.");
   } else if (esProbiotico) {
-    titulo = "Probiótico · aplicación según fabricante";
-    motivo = "No se puede convertir una dosis comercial a cantidad de producto sin conocer concentración y ficha técnica.";
-    formula = "Cantidad de producto = dosis del fabricante por unidad de volumen × volumen tratado, convirtiendo según la concentración (UFC/g o UFC/mL) y las instrucciones del fabricante.";
-    faltantes.push("Cepas y concentración viable (UFC/g o UFC/mL) del producto seleccionado.");
-    faltantes.push("Dosis, frecuencia, vía y condiciones de uso de la ficha técnica.");
-    faltantes.push("Volumen real de agua a tratar.");
+    titulo = "Probiótico · dosis según fabricante";
+    formula = "Producto = dosis indicada por el fabricante para el volumen tratado, convertida según UFC por gramo o mililitro.";
+    estado = "No calculable sin ficha técnica";
+    faltantes.push("Concentración de microorganismos (UFC/g o UFC/mL), cepas y dosis de etiqueta.");
   } else {
-    titulo = "Recomendación técnica no disponible para este tipo";
-    motivo = "No hay una regla de cálculo validada asociada al tipo/producto seleccionado.";
-    faltantes.push("Regla técnica aprobada y datos de entrada documentados para este producto.");
+    titulo = "Producto sin regla de cálculo identificada";
+    estado = "Sin fórmula asociada";
   }
 
   return (
     <section className="rounded-xl border border-[var(--bf-border)] bg-[var(--bf-surface)] p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs font-semibold uppercase tracking-wide text-[var(--bf-accent)]">
-          Recomendación técnica Biofloc
-        </p>
-        <span className="rounded-full border border-amber-300 px-2 py-1 text-[11px] font-medium text-amber-800">
-          Sin dosis validada
-        </span>
+        <p className="text-xs font-semibold uppercase tracking-wide text-[var(--bf-accent)]">Recomendación técnica Biofloc</p>
+        <span className="rounded-full border border-amber-300 px-2 py-1 text-[11px] font-medium text-amber-800">{resultado ? "Cálculo disponible" : "Revisión requerida"}</span>
       </div>
       <h3 className="mt-2 text-sm font-semibold text-[var(--bf-ink)]">{titulo}</h3>
-      {loading ? <p className="mt-2 text-xs text-[var(--bf-muted)]">Consultando análisis del lote…</p> : null}
-      {error ? <p className="mt-2 text-xs text-red-700">No fue posible consultar el análisis del lote.</p> : null}
+      {loading || refsQuery.isLoading ? <p className="mt-2 text-xs text-[var(--bf-muted)]">Consultando datos y referencias del lote…</p> : null}
+      {error || refsQuery.isError ? <p className="mt-2 text-xs text-red-700">No fue posible consultar todos los datos de recomendación.</p> : null}
       {analisis ? (
         <dl className="mt-3 grid gap-2 text-xs sm:grid-cols-2">
           <div><dt className="text-[var(--bf-muted)]">Lote</dt><dd className="font-medium">{analisis.lote.codigo}</dd></div>
-          <div><dt className="text-[var(--bf-muted)]">Especie / etapa</dt><dd className="font-medium">{analisis.especie.nombre_comun} · {analisis.etapa.nombre}</dd></div>
           <div><dt className="text-[var(--bf-muted)]">Semana de cultivo</dt><dd className="font-medium">{analisis.indicadores.semana_cultivo}</dd></div>
-          <div><dt className="text-[var(--bf-muted)]">Biomasa actual</dt><dd className="font-medium">{biomasa == null ? "N/D — requiere biometría" : `${formatNumber(biomasa, { maximumFractionDigits: 3 })} kg`}</dd></div>
-          {esBicarbonato ? (
-            <div><dt className="text-[var(--bf-muted)]">Alcalinidad actual</dt><dd className="font-medium">{medicionAlcalinidad ? `${formatNumber(medicionAlcalinidad.valor, { maximumFractionDigits: 3 })} ${medicionAlcalinidad.unidad} · ${formatDateTime(medicionAlcalinidad.fecha_hora)}` : "Sin medición identificada"}</dd></div>
-          ) : null}
-          {esMelaza ? (
-            <div><dt className="text-[var(--bf-muted)]">Alimento acumulado del ciclo</dt><dd className="font-medium">{alimentoAcumulado == null ? "N/D" : `${formatNumber(alimentoAcumulado, { maximumFractionDigits: 3 })} kg`}</dd></div>
-          ) : null}
-          <div><dt className="text-[var(--bf-muted)]">Última medición de sólidos</dt><dd className="font-medium">{ultimaBiofloc ? `${formatNumber(ultimaBiofloc.volumen_sedimentable, { maximumFractionDigits: 2 })} ${ultimaBiofloc.unidad} · ${formatDateTime(ultimaBiofloc.fecha_hora)}` : "Sin registro"}</dd></div>
+          <div><dt className="text-[var(--bf-muted)]">Población estimada</dt><dd className="font-medium">{formatNumber(analisis.indicadores.poblacion_estimada)}</dd></div>
+          <div><dt className="text-[var(--bf-muted)]">Biomasa actual</dt><dd className="font-medium">{biomasa == null ? "N/D" : `${formatNumber(biomasa, { maximumFractionDigits: 3 })} kg`}</dd></div>
+          {esBicarbonato && medicionAlcalinidad ? <div><dt className="text-[var(--bf-muted)]">Alcalinidad actual</dt><dd className="font-medium">{formatNumber(medicionAlcalinidad.valor, { maximumFractionDigits: 2 })} {medicionAlcalinidad.unidad} · {formatDateTime(medicionAlcalinidad.fecha_hora)}</dd></div> : null}
+          {esBicarbonato ? <div><dt className="text-[var(--bf-muted)]">Volumen útil</dt><dd className="font-medium">{volumenM3 == null ? "N/D" : `${formatNumber(volumenM3, { maximumFractionDigits: 3 })} m³`}</dd></div> : null}
+          {esMelaza ? <div><dt className="text-[var(--bf-muted)]">Alimento último día registrado</dt><dd className="font-medium">{alimentoUltimoDiaKg == null ? "N/D" : `${formatNumber(alimentoUltimoDiaKg, { maximumFractionDigits: 3 })} kg`}</dd></div> : null}
+          <div><dt className="text-[var(--bf-muted)]">Últimos sólidos sedimentables</dt><dd className="font-medium">{ultimaBiofloc ? `${formatNumber(ultimaBiofloc.volumen_sedimentable, { maximumFractionDigits: 2 })} ${ultimaBiofloc.unidad} · ${formatDateTime(ultimaBiofloc.fecha_hora)}` : "Sin registro"}</dd></div>
         </dl>
       ) : null}
+      {resultado ? <div className="mt-3 rounded-lg bg-white p-3"><p className="text-xs text-[var(--bf-muted)]">Resultado del cálculo</p><p className="mt-1 text-lg font-semibold text-[var(--bf-ink)]">{resultado}</p><p className="mt-1 text-xs font-medium text-[var(--bf-ink)]">{estado}</p></div> : null}
       <div className="mt-3 rounded-lg bg-white p-3">
         <p className="text-xs font-semibold text-[var(--bf-ink)]">Fórmula / criterio aplicable</p>
-        <p className="mt-1 text-xs text-[var(--bf-muted)]">{formula || "Se mostrará cuando seleccione el producto."}</p>
-        <p className="mt-3 text-xs font-semibold text-[var(--bf-ink)]">Datos pendientes para calcular</p>
-        <ul className="mt-1 list-disc space-y-1 pl-5 text-xs text-[var(--bf-muted)]">
-          {faltantes.map((item) => <li key={item}>{item}</li>)}
-        </ul>
+        <p className="mt-1 text-xs text-[var(--bf-muted)]">{formula}</p>
+        {justificacion ? <p className="mt-2 text-xs text-[var(--bf-muted)]">{justificacion}</p> : null}
+        <p className="mt-3 text-xs font-semibold text-[var(--bf-ink)]">Referencia semanal del ERP</p>
+        {referenciaSemanal ? <p className="mt-1 text-xs text-[var(--bf-muted)]">{formatNumber(referenciaSemanal.cantidad_referencia, { maximumFractionDigits: 4 })} {referenciaSemanal.unidad} para {referenciaSemanal.base_peces} peces; ajustada a la población actual: {cantidadReferenciaAjustada == null ? "N/D" : `${formatNumber(cantidadReferenciaAjustada, { maximumFractionDigits: 4 })} ${referenciaSemanal.unidad}`}. Es referencia presupuestaria, no dosis técnica.</p> : <p className="mt-1 text-xs text-[var(--bf-muted)]">No existe referencia activa para este producto y semana.</p>}
+        {faltantes.length ? <><p className="mt-3 text-xs font-semibold text-[var(--bf-ink)]">Datos pendientes</p><ul className="mt-1 list-disc space-y-1 pl-5 text-xs text-[var(--bf-muted)]">{faltantes.map((item) => <li key={item}>{item}</li>)}</ul></> : null}
       </div>
-      <p className="mt-2 text-xs font-medium text-[var(--bf-ink)]">
-        {motivo}
-      </p>
-      <p className="mt-2 text-[11px] text-[var(--bf-muted)]">
-        No se autocompleta cantidad ni se selecciona una dosis. El registro real y su salida automática de inventario conservan el funcionamiento actual.
-      </p>
+      <p className="mt-2 text-xs font-medium text-[var(--bf-ink)]">{justificacion || estado}</p>
+      <p className="mt-2 text-[11px] text-[var(--bf-muted)]">El cálculo no registra ni aplica insumos automáticamente. La cantidad final se registra manualmente y conserva la salida automática de inventario existente.</p>
+      {esBicarbonato ? <p className="mt-2 text-[10px] text-[var(--bf-muted)]">Referencia bibliográfica: SRAC 4503, Biofloc Production Systems for Aquaculture (alcalinidad 100–150 mg/L como CaCO₃). El resultado es equivalente teórico de NaHCO₃ puro, no dosis comercial validada.</p> : null}
     </section>
   );
 }
