@@ -135,6 +135,10 @@ def analizar_aplicaciones_empiricas(db: Session, lote_id: int) -> dict:
         SELECT COUNT(*) AS mediciones, MIN(fecha_hora) AS primera, MAX(fecha_hora) AS ultima
         FROM mediciones_biofloc WHERE lote_id = :lote_id
     """), {"lote_id": lote_id}).mappings().one()
+    # Reutiliza los indicadores oficiales del ERP para biomasa y población.
+    from app.services.analisis_service import analizar_lote
+    analisis_lote = analizar_lote(db, lote_id)
+    indicadores = analisis_lote.indicadores
 
     return {
         "lote_id": lote["id"], "lote_codigo": lote["codigo"],
@@ -152,6 +156,9 @@ def analizar_aplicaciones_empiricas(db: Session, lote_id: int) -> dict:
                 k: round(v, 3) for k, v in feed_total.items()
             },
             "registros_alimentacion": len(alimento),
+            "poblacion_estimada_peces": indicadores.poblacion_estimada,
+            "peso_promedio_ultimo_g": float(indicadores.peso_promedio_g) if indicadores.peso_promedio_g is not None else None,
+            "biomasa_estimada_kg": float(indicadores.biomasa_actual_kg) if indicadores.biomasa_actual_kg is not None else None,
         },
         "variables_agua_recientes": latest_water,
         "insumos": por_insumo,
