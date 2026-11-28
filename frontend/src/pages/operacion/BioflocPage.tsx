@@ -642,6 +642,7 @@ export function AplicacionesBioflocPanel({
           rows={rows}
           rowKey={(row: AplicacionBiofloc) => row.id}
           empty="No hay aplicaciones Biofloc."
+          maxVisibleRows={compact ? undefined : 10}
           columns={[
             { key: "fecha", header: "Fecha/hora", render: (row) => formatDateTime(row.fecha_hora) },
             ...(!loteId
