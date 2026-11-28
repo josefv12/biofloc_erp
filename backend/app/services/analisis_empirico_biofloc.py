@@ -83,6 +83,7 @@ def analizar_aplicaciones_empiricas(db: Session, lote_id: int) -> dict:
             totales_unidad[unidad] = totales_unidad.get(unidad, 0) + float(evento["cantidad"] or 0)
         pares_solidos = []
         pares_agua = {}
+        contexto_alimentacion = []
         for evento in eventos:
             par = emparejar(evento, bio_ordenado, "volumen_sedimentable")
             if par:
@@ -92,6 +93,18 @@ def analizar_aplicaciones_empiricas(db: Session, lote_id: int) -> dict:
                 par_agua = emparejar(evento, grupo, "valor")
                 if par_agua:
                     pares_agua.setdefault(nombre, []).append(par_agua)
+            desde = evento["fecha_hora"] - timedelta(hours=48)
+            hasta = evento["fecha_hora"] + timedelta(hours=72)
+            previo = {}
+            posterior = {}
+            for registro in alimento:
+                unidad = registro["unidad"] or "N/D"
+                cantidad = float(registro["cantidad"] or 0)
+                if desde <= registro["fecha_hora"] <= evento["fecha_hora"]:
+                    previo[unidad] = previo.get(unidad, 0) + cantidad
+                elif evento["fecha_hora"] < registro["fecha_hora"] <= hasta:
+                    posterior[unidad] = posterior.get(unidad, 0) + cantidad
+            contexto_alimentacion.append({"fecha_aplicacion": evento["fecha_hora"].isoformat(), "alimento_48h_antes_por_unidad": {u: round(v, 3) for u, v in previo.items()}, "alimento_72h_despues_por_unidad": {u: round(v, 3) for u, v in posterior.items()}})
         pares = len(pares_solidos)
         for lista in pares_agua.values():
             pares = max(pares, len(lista))
@@ -105,6 +118,7 @@ def analizar_aplicaciones_empiricas(db: Session, lote_id: int) -> dict:
             "ultima_aplicacion": eventos[-1]["fecha_hora"].isoformat() if eventos else None,
             "pares_solidos_antes_despues": len(pares_solidos),
             "cambios_solidos": pares_solidos,
+            "contexto_alimentacion": contexto_alimentacion,
             "pares_agua_antes_despues": {
                 nombre: lista for nombre, lista in pares_agua.items()
             },
