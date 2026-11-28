@@ -50,6 +50,20 @@ export function listReferenciasBiofloc(params: {
   return apiFetch<ReferenciaBiofloc[]>(`/api/v1/referencias-biofloc/?${query.toString()}`);
 }
 
+export function listReferenciasAplicacionBiofloc(params: {
+  especie_id?: number;
+  semana?: number;
+  solo_activos?: boolean;
+} = {}): Promise<import("../types/operations").ReferenciaAplicacionBiofloc[]> {
+  const query = new URLSearchParams();
+  if (params.especie_id) query.set("especie_id", String(params.especie_id));
+  if (params.semana) query.set("semana", String(params.semana));
+  query.set("solo_activos", params.solo_activos === false ? "false" : "true");
+  return apiFetch<import("../types/operations").ReferenciaAplicacionBiofloc[]>(
+    `/api/v1/referencias-aplicacion-biofloc/?${query.toString()}`,
+  );
+}
+
 export function listMedicionesAgua(params: { lote_id?: number; parametro_id?: number } = {}): Promise<MedicionAgua[]> {
   const query = new URLSearchParams();
   if (params.lote_id) query.set("lote_id", String(params.lote_id));
