@@ -890,10 +890,6 @@ export function RecomendacionTecnicaBiofloc({
     </section>
   );
 }
-    </section>
-  );
-}
-
 function PanelToolbar({
   compact,
   loteId,
