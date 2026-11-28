@@ -789,7 +789,12 @@ export function AplicacionesBioflocPanel({
             {mutation.isPending ? "Guardando…" : "Registrar"}
           </button>
         </form>
-      </Modalexport function RecomendacionTecnicaBiofloc({
+      </Modal>
+    </div>
+  );
+}
+
+export function RecomendacionTecnicaBiofloc({
   tipo,
   producto,
   analisis,
