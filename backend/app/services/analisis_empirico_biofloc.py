@@ -178,7 +178,8 @@ def analizar_aplicaciones_empiricas(db: Session, lote_id: int) -> dict:
         "insumos": por_insumo,
         "reglas": {
             "metodo": "comparación observacional antes/después; ventana previa 48 h y posterior 72 h",
-            "limitacion": "Asociación temporal no demuestra causalidad. No se infieren dosis a partir de correlaciones simples.",
+            "limitacion": "Asociación temporal no demuestra causalidad. Las aplicaciones cercanas entre sí y los cambios simultáneos de alimentación y manejo impiden atribuir el cambio a un solo insumo.",
+            "siguiente_paso": "Registrar mediciones de agua y sólidos con fecha y hora cercanas a las aplicaciones para ampliar los pares antes/después.",
             "inventario_afectado": False,
             "historial_modificado": False,
         },
