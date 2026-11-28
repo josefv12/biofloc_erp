@@ -29,3 +29,39 @@ export function getComparativoEstanques(
   if (options.incluirHistorial) params.set("incluir_historial", "true");
   return apiFetch<ComparativoEstanques>(`/api/v1/analisis/estanques?${params.toString()}`);
 }
+
+
+export type AnalisisEmpiricoBiofloc = {
+  lote_id: number;
+  lote_codigo: string;
+  fecha_siembra: string;
+  resumen: {
+    solidos_ultima_medicion: { valor: number; unidad: string; fecha: string } | null;
+    mediciones_solidos: number;
+    mediciones_agua: number;
+    ultima_medicion_agua: string | null;
+    alimentacion_registrada_por_unidad: Record<string, number>;
+    registros_alimentacion: number;
+  };
+  variables_agua_recientes: Record<string, { valor: number; unidad: string; fecha: string }>;
+  insumos: Record<string, {
+    nombre: string;
+    aplicaciones_registradas: number;
+    cantidad_total: number;
+    unidad: string | null;
+    primera_aplicacion: string | null;
+    ultima_aplicacion: string | null;
+    pares_solidos_antes_despues: number;
+    cambios_solidos: Array<{ antes: number; despues: number; cambio: number; fecha_antes: string; fecha_despues: string }>;
+    pares_agua_antes_despues: Record<string, Array<{ antes: number; despues: number; cambio: number; fecha_antes: string; fecha_despues: string }>>;
+    estado: string;
+    estimacion_dosis: number | null;
+    confianza: string;
+    motivo: string;
+  }>;
+  reglas: { metodo: string; limitacion: string; inventario_afectado: boolean; historial_modificado: boolean };
+};
+
+export function getAnalisisEmpiricoBiofloc(loteId: number): Promise<AnalisisEmpiricoBiofloc> {
+  return apiFetch<AnalisisEmpiricoBiofloc>(`/api/v1/analisis/lotes/${loteId}/biofloc-empirico`);
+}
