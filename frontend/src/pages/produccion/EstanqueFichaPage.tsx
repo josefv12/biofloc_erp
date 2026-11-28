@@ -1115,6 +1115,7 @@ function BioflocModal({
             <RecomendacionTecnicaBiofloc
               tipo={tipoAplicacion?.nombre ?? ""}
               producto={productoSeleccionado?.nombre ?? ""}
+              productoId={productoSeleccionado?.id}
               analisis={analisisBioflocQuery.data}
               loading={analisisBioflocQuery.isLoading}
               error={analisisBioflocQuery.error}
