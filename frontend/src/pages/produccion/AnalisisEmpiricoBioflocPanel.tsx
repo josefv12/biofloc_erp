@@ -105,7 +105,9 @@ export function AnalisisEmpiricoBioflocPanel({ loteId }: { loteId: number }) {
                   <dt className="text-xs text-[var(--bf-muted)]">Cantidad acumulada</dt>
                   <dd className="font-medium">
                     {item.aplicaciones_registradas
-                      ? `${formatNumber(item.cantidad_total, { maximumFractionDigits: 4 })} ${item.unidad ?? ""}`
+                      ? Object.entries(item.cantidades_por_unidad)
+                          .map(([unidad, total]) => `${formatNumber(total, { maximumFractionDigits: 4 })} ${unidad}`)
+                          .join(" · ")
                       : "N/D"}
                   </dd>
                 </div>
