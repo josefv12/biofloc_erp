@@ -57,13 +57,14 @@ export type AnalisisEmpiricoBiofloc = {
     ultima_aplicacion: string | null;
     pares_solidos_antes_despues: number;
     cambios_solidos: Array<{ antes: number; despues: number; cambio: number; fecha_antes: string; fecha_despues: string }>;
+    contexto_alimentacion: Array<{ fecha_aplicacion: string; alimento_48h_antes_por_unidad: Record<string, number>; alimento_72h_despues_por_unidad: Record<string, number> }>;
     pares_agua_antes_despues: Record<string, Array<{ antes: number; despues: number; cambio: number; fecha_antes: string; fecha_despues: string }>>;
     estado: string;
     estimacion_dosis: number | null;
     confianza: string;
     motivo: string;
   }>;
-  reglas: { metodo: string; limitacion: string; inventario_afectado: boolean; historial_modificado: boolean };
+  reglas: { metodo: string; limitacion: string; siguiente_paso: string; inventario_afectado: boolean; historial_modificado: boolean };
 };
 
 export function getAnalisisEmpiricoBiofloc(loteId: number): Promise<AnalisisEmpiricoBiofloc> {
