@@ -58,6 +58,15 @@ export function AnalisisEmpiricoBioflocPanel({ loteId }: { loteId: number }) {
           <p className="text-xs text-[var(--bf-muted)]">Última: {fecha(data.resumen.ultima_medicion_agua)}</p>
         </div>
         <div className="rounded-lg bg-[var(--bf-surface,#f7f9f8)] p-3">
+          <p className="text-xs text-[var(--bf-muted)]">Población estimada</p>
+          <p className="mt-1 text-xl font-semibold text-[var(--bf-ink)]">{formatNumber(data.resumen.poblacion_estimada_peces, { maximumFractionDigits: 0 })} peces</p>
+        </div>
+        <div className="rounded-lg bg-[var(--bf-surface,#f7f9f8)] p-3">
+          <p className="text-xs text-[var(--bf-muted)]">Biomasa estimada</p>
+          <p className="mt-1 text-xl font-semibold text-[var(--bf-ink)]">{data.resumen.biomasa_estimada_kg == null ? "N/D" : `${formatNumber(data.resumen.biomasa_estimada_kg, { maximumFractionDigits: 3 })} kg`}</p>
+          <p className="text-xs text-[var(--bf-muted)]">Peso promedio: {data.resumen.peso_promedio_ultimo_g == null ? "N/D" : `${formatNumber(data.resumen.peso_promedio_ultimo_g, { maximumFractionDigits: 2 })} g`}</p>
+        </div>
+        <div className="rounded-lg bg-[var(--bf-surface,#f7f9f8)] p-3">
           <p className="text-xs text-[var(--bf-muted)]">Registros de alimentación</p>
           <p className="mt-1 text-xl font-semibold text-[var(--bf-ink)]">{data.resumen.registros_alimentacion}</p>
           <p className="text-xs text-[var(--bf-muted)]">
