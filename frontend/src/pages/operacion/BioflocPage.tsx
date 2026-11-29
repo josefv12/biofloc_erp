@@ -800,7 +800,6 @@ export function RecomendacionTecnicaBiofloc({
   error,
 }: {
   producto: string;
-  productoId?: number;
   analisis?: import("../../api/analisis").AnalisisEmpiricoBiofloc;
   loading: boolean;
   error: unknown;
