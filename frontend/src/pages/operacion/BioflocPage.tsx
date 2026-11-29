@@ -19,7 +19,6 @@ import {
   listParametrosAgua,
   listProductosActivos,
   listReferenciasBiofloc,
-  listReferenciasAplicacionBiofloc,
   listTiposAplicacionBiofloc,
   listUnidades,
 } from "../../api/operations";
@@ -795,14 +794,13 @@ export function AplicacionesBioflocPanel({
 }
 
 export function RecomendacionTecnicaBiofloc({
-  tipo,
   producto,
   analisis,
   loading,
   error,
 }: {
-  tipo: string;
   producto: string;
+  productoId?: number;
   analisis?: import("../../api/analisis").AnalisisEmpiricoBiofloc;
   loading: boolean;
   error: unknown;
