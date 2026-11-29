@@ -7,7 +7,7 @@ import { ContextoAlimentacionPanel } from "../../components/alimentacion/Context
 import { LoadingState } from "../../components/LoadingState";
 import { Modal } from "../../components/Modal";
 import { useAuth } from "../../auth/AuthProvider";
-import { getAnalisisLote } from "../../api/analisis";
+import { getAnalisisEmpiricoBiofloc, getAnalisisLote } from "../../api/analisis";
 import { getContextoAlimentacionLote } from "../../api/alimentacionReferencia";
 import {
   createBiometria,
@@ -1066,7 +1066,7 @@ function BioflocModal({
   const productoSeleccionado = productos.find((row) => row.id === Number(productoIdSeleccionado));
   const analisisBioflocQuery = useQuery({
     queryKey: ["recomendacion-biofloc", loteId],
-    queryFn: () => getAnalisisLote(loteId),
+    queryFn: () => getAnalisisEmpiricoBiofloc(loteId),
     enabled: open && modo === "aplicacion" && Boolean(loteId),
     staleTime: 60_000,
   });
@@ -1113,9 +1113,7 @@ function BioflocModal({
           })}>
             {formErrorAplicacion ? <ErrorAlert message={formErrorAplicacion} /> : null}
             <RecomendacionTecnicaBiofloc
-              tipo={tipoAplicacion?.nombre ?? ""}
               producto={productoSeleccionado?.nombre ?? ""}
-              productoId={productoSeleccionado?.id}
               analisis={analisisBioflocQuery.data}
               loading={analisisBioflocQuery.isLoading}
               error={analisisBioflocQuery.error}
