@@ -722,7 +722,6 @@ export function AplicacionesBioflocPanel({
             </Field>
           )}
           <RecomendacionTecnicaBiofloc
-            tipo={tipoAplicacion?.nombre ?? ""}
             producto={productoSeleccionado?.nombre ?? ""}
             analisis={analisisBioflocQuery.data}
             loading={analisisBioflocQuery.isLoading}
