@@ -14,6 +14,7 @@ import {
   createAplicacionBiofloc,
   createMedicionBiofloc,
   listAplicacionesBiofloc,
+  listAcondicionamientosBioflocEstanque,
   listMedicionesAgua,
   listMedicionesBiofloc,
   listParametrosAgua,
@@ -535,6 +536,15 @@ export function AplicacionesBioflocPanel({
     queryKey: ["aplicaciones-biofloc", loteId],
     queryFn: () => listAplicacionesBiofloc(loteId),
   });
+  const acondicionamientosQuery = useQuery({
+    queryKey: ["acondicionamientos-biofloc-resumen", loteId, lotes.map((row) => row.id).join(",")],
+    queryFn: async () => {
+      const ids = loteId ? [loteId] : lotes.map((row) => row.id);
+      const resultados = await Promise.all(ids.map((id) => listAcondicionamientosBioflocEstanque(id)));
+      return resultados.flat();
+    },
+    enabled: lotes.length > 0,
+  });
   const tipos = useMemo(
     () => new Map((tiposQuery.data ?? []).map((row: TipoAplicacionBiofloc) => [row.id, row])),
     [tiposQuery.data],
@@ -603,25 +613,26 @@ export function AplicacionesBioflocPanel({
   });
   const rows = compact ? (query.data ?? []).slice(0, 5) : (query.data ?? []);
   const cantidadesSuministradas = useMemo(() => {
-    const acumulado = new Map<string, { id: string; lote: string; producto: string; unidad: string; cantidad: number }>();
-    for (const row of query.data ?? []) {
-      if (row.cantidad == null || !Number.isFinite(Number(row.cantidad)) || Number(row.cantidad) <= 0) continue;
+    const acumulado = new Map<string, { id: string; lote: string; producto: string; unidad: string; acondicionamiento: number; aplicaciones: number }>();
+    const agregar = (row: { lote_id: number; producto_id: number | null; tipo_aplicacion_id: number; cantidad: string | number | null; unidad: string | null }, origen: "acondicionamiento" | "aplicacion") => {
+      if (row.cantidad == null || !Number.isFinite(Number(row.cantidad)) || Number(row.cantidad) <= 0) return;
       const productoInfo = row.producto_id == null ? undefined : productos.get(row.producto_id);
       const producto = productoInfo?.nombre ?? productoInfo?.codigo
         ?? tipos.get(row.tipo_aplicacion_id)?.nombre ?? "Aplicación sin producto";
       const unidad = row.unidad || (productoInfo ? unidades.get(productoInfo.unidad_id)?.simbolo ?? "" : "");
       const idProducto = row.producto_id != null ? `producto-${row.producto_id}` : `tipo-${row.tipo_aplicacion_id}`;
       const lote = lotesMap.get(row.lote_id)?.codigo ?? `#${row.lote_id}`;
-      // Cuando se consulta "Todos", separar también por lote para no mezclar ciclos.
       const clave = [loteId ? "" : row.lote_id, idProducto, unidad].join("|");
       const actual = acumulado.get(clave);
-      if (actual) actual.cantidad += Number(row.cantidad);
-      else acumulado.set(clave, { id: clave, lote, producto, unidad, cantidad: Number(row.cantidad) });
-    }
-    return [...acumulado.values()].sort((x, y) =>
+      if (actual) actual[origen] += Number(row.cantidad);
+      else acumulado.set(clave, { id: clave, lote, producto, unidad, acondicionamiento: origen === "acondicionamiento" ? Number(row.cantidad) : 0, aplicaciones: origen === "aplicacion" ? Number(row.cantidad) : 0 });
+    };
+    for (const row of acondicionamientosQuery.data ?? []) agregar(row, "acondicionamiento");
+    for (const row of query.data ?? []) agregar(row, "aplicaciones" as "aplicacion");
+    return [...acumulado.values()].map((row) => ({ ...row, total: row.acondicionamiento + row.aplicaciones })).sort((x, y) =>
       x.lote.localeCompare(y.lote) || x.producto.localeCompare(y.producto) || x.unidad.localeCompare(y.unidad),
     );
-  }, [query.data, tipos, productos, unidades, lotesMap, loteId]);
+  }, [query.data, acondicionamientosQuery.data, tipos, productos, unidades, lotesMap, loteId]);
 
   return (
     <div>
@@ -656,10 +667,11 @@ export function AplicacionesBioflocPanel({
       />
       {query.isLoading ? <LoadingState /> : null}
       {query.isError ? <ErrorAlert message={apiErrorMessage(query.error)} /> : null}
-      {query.data && !query.isLoading && cantidadesSuministradas.length > 0 ? (
+      {query.data && !query.isLoading && !acondicionamientosQuery.isLoading && cantidadesSuministradas.length > 0 ? (
         <section className="mb-4 rounded-xl border border-[var(--bf-border)] bg-[var(--bf-surface)] p-4">
           <h3 className="font-display text-sm font-semibold text-[var(--bf-ink)]">{loteId ? "Total suministrado por insumo en este lote" : "Total suministrado por lote e insumo"}</h3>
-          <p className="mb-3 mt-1 text-xs text-[var(--bf-muted)]">{loteId ? "Suma de las cantidades registradas en todas las aplicaciones de este ciclo, agrupadas por producto y unidad." : "Totales separados por lote/ciclo, producto y unidad. No se mezclan consumos de estanques o ciclos diferentes."}</p>
+          <p className="mb-3 mt-1 text-xs text-[var(--bf-muted)]">{loteId ? "Acumulado del ciclo: acondicionamiento previo a la siembra + aplicaciones durante producción. Se agrupa por producto y unidad." : "Acumulados separados por lote/ciclo, producto y unidad; incluyen acondicionamiento y aplicaciones sin mezclar ciclos."}</p>
+          {acondicionamientosQuery.isError ? <ErrorAlert message="No se pudieron cargar los acondicionamientos; el total del ciclo podría estar incompleto." /> : null}
           <DataTable
             rows={cantidadesSuministradas}
             rowKey={(row) => row.id}
@@ -667,7 +679,9 @@ export function AplicacionesBioflocPanel({
             columns={[
               ...(!loteId ? [{ key: "lote", header: "Lote / ciclo", render: (row) => row.lote }] : []),
               { key: "producto", header: "Parámetro / insumo", render: (row) => row.producto },
-              { key: "cantidad", header: "Cantidad total suministrada", render: (row) => `${formatNumber(row.cantidad, { maximumFractionDigits: 4 })}${row.unidad ? ` ${row.unidad}` : ""}` },
+              { key: "acondicionamiento", header: "Acondicionamiento", render: (row) => `${formatNumber(row.acondicionamiento, { maximumFractionDigits: 4 })}${row.unidad ? ` ${row.unidad}` : ""}` },
+              { key: "aplicaciones", header: "Aplicaciones", render: (row) => `${formatNumber(row.aplicaciones, { maximumFractionDigits: 4 })}${row.unidad ? ` ${row.unidad}` : ""}` },
+              { key: "total", header: "Total del ciclo", render: (row) => `${formatNumber(row.total, { maximumFractionDigits: 4 })}${row.unidad ? ` ${row.unidad}` : ""}` },
             ]}
           />
         </section>
