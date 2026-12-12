@@ -40,6 +40,9 @@ export type AnalisisEmpiricoBiofloc = {
     mediciones_solidos: number;
     mediciones_agua: number;
     ultima_medicion_agua: string | null;
+    mediciones_vigentes_para_recomendacion: boolean;
+    horas_desde_ultima_medicion_solidos: number | null;
+    horas_desde_ultima_medicion_agua: number | null;
     alimentacion_registrada_por_unidad: Record<string, number>;
     registros_alimentacion: number;
     poblacion_estimada_peces: number;
@@ -63,6 +66,16 @@ export type AnalisisEmpiricoBiofloc = {
     estimacion_dosis: number | null;
     confianza: string;
     motivo: string;
+    promedio_historico_por_aplicacion: Record<string, number>;
+    ultima_cantidad: number | null;
+    ultima_unidad: string | null;
+    recomendacion: {
+      estado: string;
+      cantidad_sugerida: number | null;
+      unidad: string | null;
+      accion: string;
+      fundamento: string;
+    };
   }>;
   reglas: { metodo: string; limitacion: string; siguiente_paso: string; inventario_afectado: boolean; historial_modificado: boolean };
 };

@@ -1,5 +1,6 @@
 """Análisis empírico y explicable de aplicaciones Biofloc. Solo lectura; no crea dosis ni movimientos."""
-from datetime import timedelta
+from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
@@ -145,6 +146,66 @@ def analizar_aplicaciones_empiricas(db: Session, lote_id: int) -> dict:
         unidad = row["unidad"] or "N/D"
         feed_total[unidad] = feed_total.get(unidad, 0) + float(row["cantidad"] or 0)
 
+    # Una recomendación exige mediciones recientes; el promedio histórico nunca se convierte en dosis.
+    ahora = datetime.now(ZoneInfo("America/Bogota"))
+
+    def horas_desde(fecha):
+        if fecha is None:
+            return None
+        fecha_aware = fecha.replace(tzinfo=ZoneInfo("UTC")) if fecha.tzinfo is None else fecha
+        return max(0.0, (ahora - fecha_aware.astimezone(ZoneInfo("America/Bogota"))).total_seconds() / 3600)
+
+    ultima_fecha_solidos = latest_solids["fecha_hora"] if latest_solids else None
+    ultima_fecha_agua = max((r["fecha_hora"] for r in agua), default=None)
+    edad_solidos_h = horas_desde(ultima_fecha_solidos)
+    edad_agua_h = horas_desde(ultima_fecha_agua)
+    solidos_vigentes = edad_solidos_h is not None and edad_solidos_h <= 24
+    agua_vigente = edad_agua_h is not None and edad_agua_h <= 24
+    mediciones_vigentes = solidos_vigentes and agua_vigente
+
+    acciones = {
+        "melaza": "No aumentes ni repitas una dosis por promedio histórico. Actualiza alimento suministrado, proteína del alimento, sólidos y calidad del agua; con esos datos se puede evaluar el aporte de carbono frente a la carga nitrogenada.",
+        "bicarbonato": "No ajustes bicarbonato usando alcalinidad antigua. Registra alcalinidad y pH actuales y compara con el objetivo operativo configurado para el cultivo antes de calcular una corrección.",
+        "sal_marina": "No agregues sal por rutina sin una medición actual de salinidad o cloruros y un objetivo operativo. Registra esos parámetros para poder calcular una diferencia real.",
+        "probióticos": "No aumentes ni reduzcas la cantidad por repetición histórica. Compara las mediciones de agua y sólidos alrededor de aplicaciones aisladas; las aplicaciones simultáneas no permiten atribuirles una respuesta.",
+    }
+    for clave, datos in por_insumo.items():
+        eventos = [a for a in aplicaciones if INSUMOS[clave][0] in (a["insumo"] or "").lower()]
+        por_unidad = {}
+        conteo_unidad = {}
+        for evento in eventos:
+            unidad = evento["unidad"] or "Unidad no registrada"
+            por_unidad[unidad] = por_unidad.get(unidad, 0.0) + float(evento["cantidad"] or 0)
+            conteo_unidad[unidad] = conteo_unidad.get(unidad, 0) + 1
+        promedios = {
+            unidad: round(total / conteo_unidad[unidad], 4)
+            for unidad, total in por_unidad.items() if conteo_unidad[unidad]
+        }
+        ultimo = eventos[-1] if eventos else None
+        datos["promedio_historico_por_aplicacion"] = promedios
+        datos["ultima_cantidad"] = float(ultimo["cantidad"]) if ultimo and ultimo["cantidad"] is not None else None
+        datos["ultima_unidad"] = ultimo["unidad"] if ultimo else None
+        datos["recomendacion"] = {
+            "estado": "mediciones_vencidas" if not mediciones_vigentes else ("sin_historial" if not eventos else "sin_dosis_validada"),
+            "cantidad_sugerida": None,
+            "unidad": ultimo["unidad"] if ultimo else None,
+            "accion": (
+                "Antes de decidir una aplicación, actualiza las mediciones: "
+                + ("sólidos sedimentables" if not solidos_vigentes else "")
+                + (" y " if not solidos_vigentes and not agua_vigente else "")
+                + ("calidad del agua (pH, oxígeno, alcalinidad, amonio y nitrito)" if not agua_vigente else "")
+                + ". Los registros actuales están vencidos para calcular una dosis de hoy."
+                if not mediciones_vigentes else acciones[clave]
+            ),
+            "fundamento": (
+                "No hay aplicaciones históricas de este insumo en el lote."
+                if not eventos else
+                f"Historial: {len(eventos)} aplicaciones; promedio observado por unidad: "
+                + ", ".join(f"{valor} {unidad}" for unidad, valor in promedios.items())
+                + ". Este promedio describe lo aplicado, no demuestra que sea una dosis eficaz."
+            ),
+        }
+
     bio = db.execute(text("""
         SELECT COUNT(*) AS mediciones, MIN(fecha_hora) AS primera, MAX(fecha_hora) AS ultima
         FROM mediciones_biofloc WHERE lote_id = :lote_id
@@ -165,6 +226,9 @@ def analizar_aplicaciones_empiricas(db: Session, lote_id: int) -> dict:
             } if latest_solids else None,
             "mediciones_solidos": len(solidos),
             "mediciones_agua": len(agua),
+            "mediciones_vigentes_para_recomendacion": mediciones_vigentes,
+            "horas_desde_ultima_medicion_solidos": round(edad_solidos_h, 1) if edad_solidos_h is not None else None,
+            "horas_desde_ultima_medicion_agua": round(edad_agua_h, 1) if edad_agua_h is not None else None,
             "ultima_medicion_agua": max((r["fecha_hora"] for r in agua), default=None).isoformat() if agua else None,
             "alimentacion_registrada_por_unidad": {
                 k: round(v, 3) for k, v in feed_total.items()
