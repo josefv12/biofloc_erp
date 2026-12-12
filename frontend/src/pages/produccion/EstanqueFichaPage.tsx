@@ -535,6 +535,21 @@ export function EstanqueFichaPage() {
 function CostoLoteCard({ costos, lote, modoOperativo = false }: { costos: CostosLote | undefined; lote: Lote; modoOperativo?: boolean }) {
   const [abierto, setAbierto] = useState(false);
   const detalle = costos?.detalle ?? [];
+  const cantidadesPorConcepto = Array.from(
+    detalle.reduce((acumulado, item) => {
+      if (item.cantidad == null) return acumulado;
+      const clave = [item.categoria, item.concepto, item.unidad ?? ""].join("|");
+      const actual = acumulado.get(clave);
+      if (actual) actual.cantidad += Number(item.cantidad);
+      else acumulado.set(clave, {
+        categoria: item.categoria,
+        concepto: item.concepto,
+        unidad: item.unidad,
+        cantidad: Number(item.cantidad),
+      });
+      return acumulado;
+    }, new Map<string, { categoria: string; concepto: string; unidad: string | null; cantidad: number }>()),
+  ).map(([, item]) => item);
   return (
     <div className="mx-6 mb-5 overflow-hidden rounded-2xl border border-[var(--bf-border)] bg-[var(--bf-chip)]">
       <div className="p-4">
@@ -569,6 +584,36 @@ function CostoLoteCard({ costos, lote, modoOperativo = false }: { costos: Costos
             </div>
             <span className="rounded-full bg-[var(--bf-chip)] px-3 py-1 text-xs font-semibold text-[var(--bf-accent)]">{detalle.length} movimientos</span>
           </div>
+          {cantidadesPorConcepto.length > 0 ? (
+            <section className="mb-4 rounded-xl border border-[var(--bf-border)] p-3">
+              <h3 className="mb-2 text-sm font-semibold text-[var(--bf-ink)]">Cantidades suministradas por concepto</h3>
+              <p className="mb-3 text-xs text-[var(--bf-muted)]">
+                Acumulado de las cantidades registradas en los movimientos de este lote, agrupadas por concepto y unidad.
+              </p>
+              <div className="overflow-x-auto">
+                <table className="min-w-full text-left text-sm">
+                  <thead>
+                    <tr className="border-b border-[var(--bf-border)] text-xs text-[var(--bf-muted)]">
+                      <th className="px-3 py-2 font-semibold">Categoría</th>
+                      <th className="px-3 py-2 font-semibold">Concepto / parámetro</th>
+                      <th className="px-3 py-2 text-right font-semibold">Cantidad suministrada</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {cantidadesPorConcepto.map((item, index) => (
+                      <tr key={item.categoria + "-" + item.concepto + "-" + (item.unidad ?? "") + "-" + index} className="border-b border-[var(--bf-border)] last:border-b-0">
+                        <td className="px-3 py-2">{item.categoria}</td>
+                        <td className="px-3 py-2 font-medium">{item.concepto}</td>
+                        <td className="px-3 py-2 text-right font-semibold">
+                          {nd(item.cantidad, 3)} {item.unidad ?? ""}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          ) : null}
           {detalle.length ? (
             <div className="overflow-x-auto rounded-xl border border-[var(--bf-border)]">
               <table className="min-w-full text-left text-sm">
