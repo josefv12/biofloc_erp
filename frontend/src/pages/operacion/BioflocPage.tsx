@@ -803,89 +803,77 @@ export function RecomendacionTecnicaBiofloc({
   loading: boolean;
   error: unknown;
 }) {
-  const normalizado = producto.toLocaleLowerCase();
+  const normalizado = producto.trim().toLocaleLowerCase();
   const insumos = Object.entries(analisis?.insumos ?? {});
-  const seleccionado = insumos.find(([key, item]) =>
-    (item.nombre + " " + key).toLocaleLowerCase().includes(normalizado) ||
-    normalizado.includes(item.nombre.toLocaleLowerCase())
-  );
-  const etiquetaFecha = (valor: string | null) =>
-    valor ? formatDateTime(valor) : "Sin registro";
-  const formatoUnidades = (valores: Record<string, number>) =>
-    Object.entries(valores).map(([unidad, cantidad]) =>
-      formatNumber(cantidad, { maximumFractionDigits: 4 }) + " " + unidad
-    ).join(" · ") || "N/D";
+  // No seleccionar el primer insumo cuando el selector aún está vacío.
+  const seleccionado = normalizado
+    ? insumos.find(([key, item]) =>
+        (item.nombre + " " + key).toLocaleLowerCase().includes(normalizado) ||
+        normalizado.includes(item.nombre.toLocaleLowerCase())
+      )
+    : undefined;
+  const etiquetaFecha = (valor: string | null) => valor ? formatDateTime(valor) : "Sin registro";
+  const recomendacion = seleccionado?.[1].recomendacion;
+  const medicionesVigentes = analisis?.resumen.mediciones_vigentes_para_recomendacion ?? false;
 
   return (
-    <section className="rounded-xl border border-[var(--bf-border)] bg-[var(--bf-surface)] p-3">
+    <section className="rounded-xl border border-[var(--bf-border)] bg-[var(--bf-surface)] p-3 text-sm">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs font-semibold uppercase tracking-wide text-[var(--bf-accent)]">Análisis empírico Biofloc del lote</p>
-        <span className="rounded-full border border-amber-300 px-2 py-1 text-[11px] font-medium text-amber-800">
-          {seleccionado?.[1].estimacion_dosis != null ? "Estimación disponible · validar" : "Sin dosis validada"}
+        <p className="font-display text-xs font-semibold uppercase tracking-wide text-[var(--bf-accent)]">Recomendación Biofloc</p>
+        <span className={`rounded-full border px-2 py-1 text-[11px] font-medium ${medicionesVigentes ? "border-amber-300 text-amber-800" : "border-amber-300 bg-amber-50 text-amber-900"}`}>
+          {medicionesVigentes ? "Revisión de dosis requerida" : "Mediciones vencidas"}
         </span>
       </div>
-      {loading ? <p className="mt-2 text-xs text-[var(--bf-muted)]">Consultando historial, mediciones y alimentación del lote…</p> : null}
-      {error ? <p className="mt-2 text-xs text-red-700">No fue posible consultar el análisis empírico.</p> : null}
+      {loading ? <p className="mt-2 text-xs text-[var(--bf-muted)]">Calculando recomendación con el historial del lote…</p> : null}
+      {error ? <p className="mt-2 text-xs text-red-700">No fue posible calcular la recomendación Biofloc.</p> : null}
       {analisis ? (
         <>
           <div className="mt-3 grid grid-cols-2 gap-2 text-xs sm:grid-cols-3">
             <div><p className="text-[var(--bf-muted)]">Lote</p><p className="font-semibold">{analisis.lote_codigo}</p></div>
-            <div><p className="text-[var(--bf-muted)]">Población estimada</p><p className="font-semibold">{formatNumber(analisis.resumen.poblacion_estimada_peces)}</p></div>
-            <div><p className="text-[var(--bf-muted)]">Biomasa estimada</p><p className="font-semibold">{analisis.resumen.biomasa_estimada_kg == null ? "N/D" : formatNumber(analisis.resumen.biomasa_estimada_kg, { maximumFractionDigits: 3 }) + " kg"}</p></div>
-            <div><p className="text-[var(--bf-muted)]">Últimos sólidos</p><p className="font-semibold">{analisis.resumen.solidos_ultima_medicion ? formatNumber(analisis.resumen.solidos_ultima_medicion.valor, { maximumFractionDigits: 2 }) + " " + analisis.resumen.solidos_ultima_medicion.unidad : "Sin registro"}</p><p className="text-[10px] text-[var(--bf-muted)]">{etiquetaFecha(analisis.resumen.solidos_ultima_medicion?.fecha ?? null)}</p></div>
-            <div><p className="text-[var(--bf-muted)]">Mediciones de agua</p><p className="font-semibold">{analisis.resumen.mediciones_agua} registros</p><p className="text-[10px] text-[var(--bf-muted)]">Última: {etiquetaFecha(analisis.resumen.ultima_medicion_agua)}</p></div>
-            <div><p className="text-[var(--bf-muted)]">Alimentación registrada</p><p className="font-semibold">{formatoUnidades(analisis.resumen.alimentacion_registrada_por_unidad)}</p><p className="text-[10px] text-[var(--bf-muted)]">{analisis.resumen.registros_alimentacion} registros</p></div>
+            <div><p className="text-[var(--bf-muted)]">Peces vivos</p><p className="font-semibold">{formatNumber(analisis.resumen.poblacion_estimada_peces)}</p></div>
+            <div><p className="text-[var(--bf-muted)]">Biomasa estimada</p><p className="font-semibold">{analisis.resumen.biomasa_estimada_kg == null ? "N/D" : formatNumber(analisis.resumen.biomasa_estimada_kg, { maximumFractionDigits: 2 }) + " kg"}</p></div>
+            <div><p className="text-[var(--bf-muted)]">Últimos sólidos</p><p className="font-semibold">{analisis.resumen.solidos_ultima_medicion ? formatNumber(analisis.resumen.solidos_ultima_medicion.valor, { maximumFractionDigits: 1 }) + " " + analisis.resumen.solidos_ultima_medicion.unidad : "Sin registro"}</p><p className="text-[10px] text-[var(--bf-muted)]">{etiquetaFecha(analisis.resumen.solidos_ultima_medicion?.fecha ?? null)}</p></div>
+            <div><p className="text-[var(--bf-muted)]">Última medición de agua</p><p className="font-semibold">{etiquetaFecha(analisis.resumen.ultima_medicion_agua)}</p></div>
+            <div><p className="text-[var(--bf-muted)]">Alimentación histórica</p><p className="font-semibold">{formatNumber(analisis.resumen.registros_alimentacion)} registros</p></div>
           </div>
-          <div className="mt-3 rounded-lg bg-white p-3">
-            <p className="text-xs font-semibold text-[var(--bf-ink)]">Evaluación del insumo seleccionado</p>
-            {!producto ? <p className="mt-1 text-xs text-[var(--bf-muted)]">Seleccione un producto para ver su historial y evaluación.</p> : null}
-            {producto && !seleccionado ? <p className="mt-1 text-xs text-[var(--bf-muted)]">No se encontró historial asociado a {producto} en el análisis del lote.</p> : null}
-            {seleccionado ? (
+          <div className="mt-3 rounded-lg border border-[var(--bf-border)] bg-white p-3">
+            {!normalizado ? (
               <>
-                <p className="mt-1 text-sm font-semibold">{seleccionado[1].nombre}</p>
-                <div className="mt-2 grid grid-cols-2 gap-2 text-xs">
-                  <div><p className="text-[var(--bf-muted)]">Aplicaciones registradas</p><p className="font-semibold">{seleccionado[1].aplicaciones_registradas}</p></div>
-                  <div><p className="text-[var(--bf-muted)]">Cantidad histórica</p><p className="font-semibold">{formatoUnidades(seleccionado[1].cantidades_por_unidad)}</p></div>
-                  <div><p className="text-[var(--bf-muted)]">Pares sólidos antes/después</p><p className="font-semibold">{seleccionado[1].pares_solidos_antes_despues}</p></div>
-                  <div><p className="text-[var(--bf-muted)]">Confianza del análisis</p><p className="font-semibold">{seleccionado[1].confianza}</p></div>
-                  <div><p className="text-[var(--bf-muted)]">Primera aplicación</p><p className="font-semibold">{etiquetaFecha(seleccionado[1].primera_aplicacion)}</p></div>
-                  <div><p className="text-[var(--bf-muted)]">Última aplicación</p><p className="font-semibold">{etiquetaFecha(seleccionado[1].ultima_aplicacion)}</p></div>
-                </div>
-                <p className="mt-2 text-xs text-[var(--bf-muted)]">{seleccionado[1].motivo}</p>
-                <div className="mt-3 rounded-md border border-[var(--bf-border)] p-2">
-                  <p className="text-xs font-semibold">Estimación de dosis</p>
-                  <p className="mt-1 text-sm font-semibold">{seleccionado[1].estimacion_dosis == null ? "No calculable / no validada con la evidencia disponible" : formatNumber(seleccionado[1].estimacion_dosis, { maximumFractionDigits: 4 }) + (seleccionado[1].unidad ? " " + seleccionado[1].unidad : "")}</p>
-                  <p className="mt-1 text-xs text-[var(--bf-muted)]">No se convierte una correlación temporal en dosis recomendada. Se requiere evidencia comparable y mediciones suficientes.</p>
-                </div>
-                {seleccionado[1].cambios_solidos.length ? (
-                  <div className="mt-3">
-                    <p className="text-xs font-semibold">Cambios observados en sólidos (antes → después)</p>
-                    {seleccionado[1].cambios_solidos.slice(-4).map((cambio, index) => (
-                      <p key={index} className="mt-1 text-xs text-[var(--bf-muted)]">{etiquetaFecha(cambio.fecha_antes)} → {etiquetaFecha(cambio.fecha_despues)}: {formatNumber(cambio.antes)} → {formatNumber(cambio.despues)} ({cambio.cambio > 0 ? "+" : ""}{formatNumber(cambio.cambio)})</p>
-                    ))}
-                  </div>
-                ) : <p className="mt-2 text-xs text-[var(--bf-muted)]">No hay pares suficientes de sólidos antes y después de las aplicaciones.</p>}
-                {Object.entries(seleccionado[1].pares_agua_antes_despues).map(([parametro, pares]) => pares.length ? (
-                  <div key={parametro} className="mt-2">
-                    <p className="text-xs font-semibold">Cambios observados · {parametro}</p>
-                    {pares.slice(-2).map((par, index) => <p key={index} className="text-xs text-[var(--bf-muted)]">{etiquetaFecha(par.fecha_antes)} → {etiquetaFecha(par.fecha_despues)}: {formatNumber(par.antes)} → {formatNumber(par.despues)} ({par.cambio > 0 ? "+" : ""}{formatNumber(par.cambio)})</p>)}
-                  </div>
-                ) : null)}
-                {seleccionado[1].contexto_alimentacion.length ? <p className="mt-2 text-xs text-[var(--bf-muted)]">Alimentación contrastada alrededor de {seleccionado[1].contexto_alimentacion.length} aplicaciones (48 h previas y 72 h posteriores); los cambios simultáneos impiden atribuir el resultado a un único insumo.</p> : null}
+                <p className="font-semibold text-[var(--bf-ink)]">Seleccione un insumo Biofloc</p>
+                <p className="mt-1 text-xs text-[var(--bf-muted)]">La recomendación se calculará para el producto seleccionado, utilizando las mediciones, la alimentación y las aplicaciones históricas de este lote.</p>
               </>
-            ) : null}
+            ) : !seleccionado ? (
+              <p className="text-xs text-[var(--bf-muted)]">No se encontró historial de {producto} en este lote. No se recomienda aplicar una dosis estimada sin datos.</p>
+            ) : (
+              <>
+                <p className="font-semibold text-[var(--bf-ink)]">{seleccionado[1].nombre}</p>
+                <div className="mt-2">
+                  <p className="text-xs text-[var(--bf-muted)]">Cantidad recomendada ahora</p>
+                  <p className="mt-0.5 text-base font-semibold text-[var(--bf-ink)]">
+                    {recomendacion?.cantidad_sugerida == null
+                      ? "No calcular / no aplicar por estimación"
+                      : formatNumber(recomendacion.cantidad_sugerida, { maximumFractionDigits: 4 }) + (recomendacion.unidad ? " " + recomendacion.unidad : "")}
+                  </p>
+                </div>
+                <div className="mt-3">
+                  <p className="text-xs font-semibold text-[var(--bf-ink)]">Acción recomendada</p>
+                  <p className="mt-1 text-xs leading-relaxed text-[var(--bf-ink)]">{recomendacion?.accion ?? seleccionado[1].motivo}</p>
+                </div>
+                <div className="mt-3 rounded-md bg-[var(--bf-bg)] p-2">
+                  <p className="text-xs font-semibold text-[var(--bf-ink)]">Fundamento</p>
+                  <p className="mt-1 text-xs text-[var(--bf-muted)]">{recomendacion?.fundamento ?? seleccionado[1].motivo}</p>
+                  <p className="mt-1 text-xs text-[var(--bf-muted)]">Historial disponible: {seleccionado[1].aplicaciones_registradas} aplicaciones. Última: {etiquetaFecha(seleccionado[1].ultima_aplicacion)}.</p>
+                </div>
+              </>
+            )}
           </div>
-          <div className="mt-3 rounded-lg border border-amber-300/50 bg-amber-50/50 p-3 text-xs text-amber-900">
-            <p className="font-semibold">Recomendación técnica / siguiente paso</p>
-            <p className="mt-1">{analisis.reglas.siguiente_paso}</p>
-            <p className="mt-2">{analisis.reglas.limitacion}</p>
-            <p className="mt-2">Este análisis es descriptivo, no demuestra causalidad. No modifica el historial ni descuenta inventario.</p>
-          </div>
+          <p className="mt-2 text-[11px] text-[var(--bf-muted)]">El análisis no registra aplicaciones ni descuenta inventario. La cantidad, si llega a validarse, se mostrará antes de que decidas registrarla.</p>
         </>
       ) : null}
     </section>
   );
 }
+
 function PanelToolbar({
   compact,
   loteId,
