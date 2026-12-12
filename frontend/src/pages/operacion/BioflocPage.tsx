@@ -603,21 +603,25 @@ export function AplicacionesBioflocPanel({
   });
   const rows = compact ? (query.data ?? []).slice(0, 5) : (query.data ?? []);
   const cantidadesSuministradas = useMemo(() => {
-    const acumulado = new Map<string, { id: string; producto: string; unidad: string; cantidad: number }>();
+    const acumulado = new Map<string, { id: string; lote: string; producto: string; unidad: string; cantidad: number }>();
     for (const row of query.data ?? []) {
-      if (row.cantidad == null || Number(row.cantidad) <= 0) continue;
+      if (row.cantidad == null || !Number.isFinite(Number(row.cantidad)) || Number(row.cantidad) <= 0) continue;
       const productoInfo = row.producto_id == null ? undefined : productos.get(row.producto_id);
       const producto = productoInfo?.nombre ?? productoInfo?.codigo
         ?? tipos.get(row.tipo_aplicacion_id)?.nombre ?? "Aplicación sin producto";
       const unidad = row.unidad || (productoInfo ? unidades.get(productoInfo.unidad_id)?.simbolo ?? "" : "");
       const idProducto = row.producto_id != null ? `producto-${row.producto_id}` : `tipo-${row.tipo_aplicacion_id}`;
-      const clave = [idProducto, unidad].join("|");
+      const lote = lotesMap.get(row.lote_id)?.codigo ?? `#${row.lote_id}`;
+      // Cuando se consulta "Todos", separar también por lote para no mezclar ciclos.
+      const clave = [loteId ? "" : row.lote_id, idProducto, unidad].join("|");
       const actual = acumulado.get(clave);
       if (actual) actual.cantidad += Number(row.cantidad);
-      else acumulado.set(clave, { id: clave, producto, unidad, cantidad: Number(row.cantidad) });
+      else acumulado.set(clave, { id: clave, lote, producto, unidad, cantidad: Number(row.cantidad) });
     }
-    return [...acumulado.values()].sort((x, y) => x.producto.localeCompare(y.producto));
-  }, [query.data, tipos, productos, unidades]);
+    return [...acumulado.values()].sort((x, y) =>
+      x.lote.localeCompare(y.lote) || x.producto.localeCompare(y.producto) || x.unidad.localeCompare(y.unidad),
+    );
+  }, [query.data, tipos, productos, unidades, lotesMap, loteId]);
 
   return (
     <div>
@@ -654,13 +658,14 @@ export function AplicacionesBioflocPanel({
       {query.isError ? <ErrorAlert message={apiErrorMessage(query.error)} /> : null}
       {query.data && !query.isLoading && cantidadesSuministradas.length > 0 ? (
         <section className="mb-4 rounded-xl border border-[var(--bf-border)] bg-[var(--bf-surface)] p-4">
-          <h3 className="font-display text-sm font-semibold text-[var(--bf-ink)]">Total suministrado por insumo en este lote</h3>
-          <p className="mb-3 mt-1 text-xs text-[var(--bf-muted)]">Suma de las cantidades registradas en todas las aplicaciones del ciclo, agrupadas por producto y unidad.</p>
+          <h3 className="font-display text-sm font-semibold text-[var(--bf-ink)]">{loteId ? "Total suministrado por insumo en este lote" : "Total suministrado por lote e insumo"}</h3>
+          <p className="mb-3 mt-1 text-xs text-[var(--bf-muted)]">{loteId ? "Suma de las cantidades registradas en todas las aplicaciones de este ciclo, agrupadas por producto y unidad." : "Totales separados por lote/ciclo, producto y unidad. No se mezclan consumos de estanques o ciclos diferentes."}</p>
           <DataTable
             rows={cantidadesSuministradas}
             rowKey={(row) => row.id}
             empty="No hay cantidades registradas."
             columns={[
+              ...(!loteId ? [{ key: "lote", header: "Lote / ciclo", render: (row) => row.lote }] : []),
               { key: "producto", header: "Parámetro / insumo", render: (row) => row.producto },
               { key: "cantidad", header: "Cantidad total suministrada", render: (row) => `${formatNumber(row.cantidad, { maximumFractionDigits: 4 })}${row.unidad ? ` ${row.unidad}` : ""}` },
             ]}
