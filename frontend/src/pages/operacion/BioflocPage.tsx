@@ -602,6 +602,23 @@ export function AplicacionesBioflocPanel({
     onError: (err) => setFormError(apiErrorMessage(err)),
   });
   const rows = compact ? (query.data ?? []).slice(0, 5) : (query.data ?? []);
+  const cantidadesSuministradas = useMemo(() => {
+    const acumulado = new Map<string, { producto: string; unidad: string; cantidad: number }>();
+    for (const row of query.data ?? []) {
+      if (row.cantidad == null) continue;
+      const producto = row.producto_id == null
+        ? tipos.get(row.tipo_aplicacion_id)?.nombre ?? "Aplicación sin producto"
+        : productos.get(row.producto_id)?.nombre ?? productos.get(row.producto_id)?.codigo ?? "Producto";
+      const unidad = row.unidad || (row.producto_id != null
+        ? unidades.get(productos.get(row.producto_id)?.unidad_id ?? -1)?.simbolo ?? ""
+        : "");
+      const clave = [producto, unidad].join("|");
+      const actual = acumulado.get(clave);
+      if (actual) actual.cantidad += Number(row.cantidad);
+      else acumulado.set(clave, { producto, unidad, cantidad: Number(row.cantidad) });
+    }
+    return [...acumulado.values()].sort((x, y) => x.producto.localeCompare(y.producto));
+  }, [query.data, tipos, productos, unidades]);
 
   return (
     <div>
@@ -636,6 +653,21 @@ export function AplicacionesBioflocPanel({
       />
       {query.isLoading ? <LoadingState /> : null}
       {query.isError ? <ErrorAlert message={apiErrorMessage(query.error)} /> : null}
+      {query.data && !query.isLoading && cantidadesSuministradas.length > 0 ? (
+        <section className="mb-4 rounded-xl border border-[var(--bf-border)] bg-[var(--bf-surface)] p-4">
+          <h3 className="font-display text-sm font-semibold text-[var(--bf-ink)]">Total suministrado por insumo en este lote</h3>
+          <p className="mb-3 mt-1 text-xs text-[var(--bf-muted)]">Suma de las cantidades registradas en todas las aplicaciones del ciclo, agrupadas por producto y unidad.</p>
+          <DataTable
+            rows={cantidadesSuministradas}
+            rowKey={(row) => row.producto + "-" + row.unidad}
+            empty="No hay cantidades registradas."
+            columns={[
+              { key: "producto", header: "Parámetro / insumo", render: (row) => row.producto },
+              { key: "cantidad", header: "Cantidad total suministrada", render: (row) => `${formatNumber(row.cantidad, { maximumFractionDigits: 4 })}${row.unidad ? ` ${row.unidad}` : ""}` },
+            ]}
+          />
+        </section>
+      ) : null}
       {query.data ? (
         <DataTable
           rows={rows}
