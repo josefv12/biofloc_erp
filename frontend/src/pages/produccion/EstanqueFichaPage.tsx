@@ -595,8 +595,16 @@ function CostoLoteCard({ costos, lote, modoOperativo = false }: { costos: Costos
                   ))}
                 </tbody>
                 <tfoot>
-                  <tr className="bg-[var(--bf-chip)]">
-                    <td colSpan={5} className="px-3 py-2 text-right font-bold">TOTAL EJECUTADO</td>
+                  <tr className="border-t-2 border-[var(--bf-border)] bg-[var(--bf-chip)]">
+                    <td colSpan={3} className="px-3 py-2 text-right font-bold">TOTALES</td>
+                    <td className="px-3 py-2 font-bold">
+                       
+                      {nd(detalle.reduce((suma, item) => suma + (item.cantidad == null ? 0 : Number(item.cantidad)), 0), 3)}
+                    </td>
+                    <td className="px-3 py-2 text-right font-bold">
+                       
+                      {nd(detalle.reduce((suma, item) => suma + (item.costo_unitario == null ? 0 : Number(item.costo_unitario)), 0), 2)}
+                    </td>
                     <td className="px-3 py-2 text-right font-bold">$ {nd(costos?.costo_directo_lote, 2)}</td>
                   </tr>
                 </tfoot>
