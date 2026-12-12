@@ -614,7 +614,7 @@ export function AplicacionesBioflocPanel({
   const rows = compact ? (query.data ?? []).slice(0, 5) : (query.data ?? []);
   const cantidadesSuministradas = useMemo(() => {
     const acumulado = new Map<string, { id: string; lote: string; producto: string; unidad: string; acondicionamiento: number; aplicaciones: number }>();
-    const agregar = (row: { lote_id: number; producto_id: number | null; tipo_aplicacion_id: number; cantidad: string | number | null; unidad: string | null }, origen: "acondicionamiento" | "aplicacion") => {
+    const agregar = (row: { lote_id: number; producto_id: number | null; tipo_aplicacion_id: number; cantidad: string | number | null; unidad: string | null }, origen: "acondicionamiento" | "aplicaciones") => {
       if (row.cantidad == null || !Number.isFinite(Number(row.cantidad)) || Number(row.cantidad) <= 0) return;
       const productoInfo = row.producto_id == null ? undefined : productos.get(row.producto_id);
       const producto = productoInfo?.nombre ?? productoInfo?.codigo
@@ -628,7 +628,7 @@ export function AplicacionesBioflocPanel({
       else acumulado.set(clave, { id: clave, lote, producto, unidad, acondicionamiento: origen === "acondicionamiento" ? Number(row.cantidad) : 0, aplicaciones: origen === "aplicacion" ? Number(row.cantidad) : 0 });
     };
     for (const row of acondicionamientosQuery.data ?? []) agregar(row, "acondicionamiento");
-    for (const row of query.data ?? []) agregar(row, "aplicaciones" as "aplicacion");
+    for (const row of query.data ?? []) agregar(row, "aplicaciones");
     return [...acumulado.values()].map((row) => ({ ...row, total: row.acondicionamiento + row.aplicaciones })).sort((x, y) =>
       x.lote.localeCompare(y.lote) || x.producto.localeCompare(y.producto) || x.unidad.localeCompare(y.unidad),
     );
