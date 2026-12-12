@@ -97,8 +97,7 @@ export function BioflocPage() {
           Aplicaciones
         </TabButton>
       </div>
-      {tab === "mediciones" ? (
-        <MedicionesBioflocPanel loteId={loteId} lotes={lotesQuery.data ?? []} compact={false} />
+      {tab === "mediciones" ? (        <MedicionesBioflocPanel loteId={loteId} lotes={lotesQuery.data ?? []} compact={false} />
       ) : (
         <AplicacionesBioflocPanel loteId={loteId} lotes={lotesQuery.data ?? []} compact={false} />
       )}
@@ -197,8 +196,7 @@ function ContextoOperativoBiofloc({ loteId }: { loteId: number }) {
           <p className="text-xs text-[var(--bf-muted)]">Peso inicial promedio</p>
           <p className="font-medium text-[var(--bf-ink)]">
             {lote.peso_inicial_promedio_g == null ? "N/D" : `${formatNumber(lote.peso_inicial_promedio_g, { maximumFractionDigits: 2 })} g`}
-          </p>
-        </div>
+          </p>        </div>
         <div>
           <p className="text-xs text-[var(--bf-muted)]">Ciclo estimado</p>
           <p className="font-medium text-[var(--bf-ink)]">{lote.meses_ciclo_estimado} meses</p>
@@ -217,7 +215,8 @@ function ContextoOperativoBiofloc({ loteId }: { loteId: number }) {
           <div className="h-2 overflow-hidden rounded-full bg-[var(--bf-bg)]">
             <div
               className="h-full rounded-full bg-[var(--bf-accent)]"
-              style={{ width: `${avanceCalendario}%` }}            />
+              style={{ width: `${avanceCalendario}%` }}
+            />
           </div>
         </div>
       ) : null}
@@ -296,8 +295,7 @@ function TabButton({
       }`}
       onClick={onClick}
     >
-      {children}
-    </button>
+      {children}    </button>
   );
 }
 
@@ -396,8 +394,7 @@ export function MedicionesBioflocPanel({
       {query.isError ? <ErrorAlert message={apiErrorMessage(query.error)} /> : null}
       {query.data ? (
         <DataTable
-          rows={rows}
-          rowKey={(row: MedicionBiofloc) => row.id}
+          rows={rows}          rowKey={(row: MedicionBiofloc) => row.id}
           empty="No hay mediciones Biofloc."
           columns={[
             { key: "fecha", header: "Fecha/hora", render: (row) => formatDateTime(row.fecha_hora) },
@@ -436,7 +433,8 @@ export function MedicionesBioflocPanel({
                   return <StatusBadge label="N/D — Sin referencia configurada" tone="neutral" />;
                 }
                 return <StatusBadge label={etiquetaCumplimiento(estado)} tone={toneCumplimiento(estado)} />;
-              },            },
+              },
+            },
             {
               key: "usuario",
               header: "Usuario",
@@ -495,8 +493,7 @@ export function MedicionesBioflocPanel({
               Use la unidad del catálogo o de la última medición. No se asume mL/L si el registro usa otra.
             </p>
           </Field>
-          <Field label="Relación C/N (opcional)">
-            <input type="number" step="any" min="0" className="bf-input" {...form.register("relacion_cn")} />
+          <Field label="Relación C/N (opcional)">            <input type="number" step="any" min="0" className="bf-input" {...form.register("relacion_cn")} />
           </Field>
           <Field label="Observaciones">
             <textarea className="bf-input min-h-20" {...form.register("observaciones")} />
@@ -595,8 +592,7 @@ export function AplicacionesBioflocPanel({
     return (productosQuery.data ?? []).filter((row: Producto) =>
       patrones.some((patron) => patron.test(row.nombre) || patron.test(row.codigo)),
     );
-  }, [productosQuery.data, tipoAplicacion?.nombre]);
-  const mutation = useMutation({
+  }, [productosQuery.data, tipoAplicacion?.nombre]);  const mutation = useMutation({
     mutationFn: (data: AplicacionBioflocCreate) => createAplicacionBiofloc(data),
     onSuccess: async (resp) => {
       setOpen(false);
@@ -655,7 +651,8 @@ export function AplicacionesBioflocPanel({
                   cantidad: "",
                   unidad: "",
                   observaciones: "",
-                });                setOpen(true);
+                });
+                setOpen(true);
               }
             : undefined
         }
@@ -694,8 +691,7 @@ export function AplicacionesBioflocPanel({
             ...(!loteId
               ? [
                   {
-                    key: "lote",
-                    header: "Lote",
+                    key: "lote",                    header: "Lote",
                     render: (row: AplicacionBiofloc) => lotesMap.get(row.lote_id)?.codigo ?? `#${row.lote_id}`,
                   },
                 ]
@@ -794,8 +790,7 @@ export function AplicacionesBioflocPanel({
               className="bf-input"
               disabled={productosBiofloc.length === 0}
               {...form.register("producto_id")}
-            >
-              <option value="">
+            >              <option value="">
                 {productosBiofloc.length ? "Seleccione un insumo" : "No requiere producto"}
               </option>
               {productosBiofloc.map((row) => (
@@ -894,4 +889,71 @@ export function RecomendacionTecnicaBiofloc({
             ) : (
               <>
                 <p className="font-semibold text-[var(--bf-ink)]">{seleccionado[1].nombre}</p>
-                <div className="mt-2">
+                <div className="mt-2">                  <p className="text-xs text-[var(--bf-muted)]">Cantidad recomendada ahora</p>
+                  <p className="mt-0.5 text-base font-semibold text-[var(--bf-ink)]">
+                    {recomendacion?.cantidad_sugerida == null
+                      ? "No calcular / no aplicar por estimación"
+                      : formatNumber(recomendacion.cantidad_sugerida, { maximumFractionDigits: 4 }) + (recomendacion.unidad ? " " + recomendacion.unidad : "")}
+                  </p>
+                </div>
+                <div className="mt-3">
+                  <p className="text-xs font-semibold text-[var(--bf-ink)]">Acción recomendada</p>
+                  <p className="mt-1 text-xs leading-relaxed text-[var(--bf-ink)]">{recomendacion?.accion ?? seleccionado[1].motivo}</p>
+                </div>
+                <div className="mt-3 rounded-md bg-[var(--bf-bg)] p-2">
+                  <p className="text-xs font-semibold text-[var(--bf-ink)]">Fundamento</p>
+                  <p className="mt-1 text-xs text-[var(--bf-muted)]">{recomendacion?.fundamento ?? seleccionado[1].motivo}</p>
+                  <p className="mt-1 text-xs text-[var(--bf-muted)]">Historial disponible: {seleccionado[1].aplicaciones_registradas} aplicaciones. Última: {etiquetaFecha(seleccionado[1].ultima_aplicacion)}.</p>
+                </div>
+              </>
+            )}
+          </div>
+          <p className="mt-2 text-[11px] text-[var(--bf-muted)]">El análisis no registra aplicaciones ni descuenta inventario. La cantidad, si llega a validarse, se mostrará antes de que decidas registrarla.</p>
+        </>
+      ) : null}
+    </section>
+  );
+}
+
+function PanelToolbar({
+  compact,
+  loteId,
+  allHref,
+  onCreate,
+  createLabel,
+  hint,
+}: {
+  compact: boolean;
+  loteId?: number;
+  allHref: string;
+  onCreate?: () => void;
+  createLabel: string;
+  hint: string;
+}) {
+  return (
+    <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+      <p className="text-sm text-[var(--bf-muted)]">{hint}</p>
+      <div className="flex gap-2">
+        {compact && loteId ? (
+          <Link to={allHref} className="bf-btn-secondary">
+            Ver todas
+          </Link>
+        ) : null}
+        {onCreate ? (
+          <button type="button" className="bf-btn-primary" onClick={onCreate}>
+            {createLabel}
+          </button>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+function Field({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <label className="block text-sm">
+      <span className="mb-1 block font-medium text-[var(--bf-ink)]">{label}</span>
+      {children}
+    </label>
+  );
+}
