@@ -614,6 +614,64 @@ function CostoLoteCard({ costos, lote, modoOperativo = false }: { costos: Costos
               </div>
             </section>
           ) : null}
+          {costos?.conciliacion_biofloc?.length ? (
+            <section className="mb-4 rounded-xl border border-[var(--bf-border)] p-3">
+              <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-sm font-semibold text-[var(--bf-ink)]">Conciliación de consumos e inventario</h3>
+                {costos.conciliacion_biofloc.every((item) => item.conciliado) ? (
+                  <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800">
+                    Todo conciliado
+                  </span>
+                ) : (
+                  <span className="rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800">
+                    Diferencias por revisar
+                  </span>
+                )}
+              </div>
+              <p className="mb-3 text-xs text-[var(--bf-muted)]">
+                Compara el acondicionamiento y las aplicaciones registradas en el lote con las salidas de inventario vinculadas a esos registros.
+              </p>
+              <div className="overflow-x-auto">
+                <table className="min-w-full text-left text-sm">
+                  <thead>
+                    <tr className="border-b border-[var(--bf-border)] text-xs text-[var(--bf-muted)]">
+                      <th className="px-3 py-2 font-semibold">Insumo</th>
+                      <th className="px-3 py-2 text-right font-semibold">Consumo registrado</th>
+                      <th className="px-3 py-2 text-right font-semibold">Salida de inventario</th>
+                      <th className="px-3 py-2 text-right font-semibold">Diferencia</th>
+                      <th className="px-3 py-2 text-center font-semibold">Estado</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {costos.conciliacion_biofloc.map((item) => (
+                      <tr key={item.producto_id} className="border-b border-[var(--bf-border)] last:border-b-0">
+                        <td className="px-3 py-2 font-medium">{item.producto}</td>
+                        <td className="px-3 py-2 text-right whitespace-nowrap">{nd(item.cantidad_consumida, 4)} {item.unidad ?? ""}</td>
+                        <td className="px-3 py-2 text-right whitespace-nowrap">{nd(item.cantidad_salida, 4)} {item.unidad ?? ""}</td>
+                        <td className="px-3 py-2 text-right font-semibold whitespace-nowrap">{nd(item.diferencia, 4)} {item.unidad ?? ""}</td>
+                        <td className="px-3 py-2 text-center">
+                          {item.conciliado ? (
+                            <span className="inline-flex rounded-full bg-emerald-50 px-2 py-1 text-xs font-semibold text-emerald-800">Conciliado</span>
+                          ) : (
+                            <span className="inline-flex rounded-full bg-amber-50 px-2 py-1 text-xs font-semibold text-amber-800">Revisar</span>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              {!costos.conciliacion_biofloc.every((item) => item.conciliado) ? (
+                <p className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+                  Hay diferencias entre el consumo registrado y las salidas vinculadas al inventario. Revise los movimientos antes de cerrar el ciclo.
+                </p>
+              ) : (
+                <p className="mt-3 text-xs text-emerald-800">
+                  Las cantidades consumidas coinciden con las salidas de inventario registradas para este lote.
+                </p>
+              )}
+            </section>
+          ) : null}
           {detalle.length ? (
             <div className="overflow-x-auto rounded-xl border border-[var(--bf-border)]">
               <table className="min-w-full text-left text-sm">
