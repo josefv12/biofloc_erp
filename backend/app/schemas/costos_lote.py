@@ -14,6 +14,16 @@ class CostoLoteDetalle(BaseModel):
     referencia_id: int | None = None
 
 
+class ConciliacionBioflocItem(BaseModel):
+    producto_id: int
+    producto: str
+    unidad: str | None = None
+    cantidad_consumida: Decimal = Field(..., max_digits=18, decimal_places=3)
+    cantidad_salida: Decimal = Field(..., max_digits=18, decimal_places=3)
+    diferencia: Decimal = Field(..., max_digits=18, decimal_places=3)
+    conciliado: bool
+
+
 class CostosLoteOut(BaseModel):
     lote_id: int
     codigo: str
@@ -35,3 +45,4 @@ class CostosLoteOut(BaseModel):
     utilidad_bruta_estimada: Decimal | None = Field(None, max_digits=18, decimal_places=2)
     margen_bruto_estimado_pct: Decimal | None = Field(None, max_digits=8, decimal_places=2)
     detalle: list[CostoLoteDetalle] = Field(default_factory=list)
+    conciliacion_biofloc: list[ConciliacionBioflocItem] = Field(default_factory=list)
