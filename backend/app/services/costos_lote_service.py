@@ -7,6 +7,7 @@ from app.schemas.costos_lote import CostosLoteOut, CostoLoteDetalle
 
 D2 = Decimal("0.01")
 D3 = Decimal("0.001")
+D4 = Decimal("0.0001")
 
 
 def _d(value, quant):
@@ -268,9 +269,9 @@ def obtener_costos_lote(db: Session, lote_id: int) -> CostosLoteOut:
                 "producto_id": int(r["producto_id"]),
                 "producto": str(r["producto"]),
                 "unidad": str(r["unidad"]) if r["unidad"] else None,
-                "cantidad_consumida": _d(r["cantidad_consumida"], D3),
-                "cantidad_salida": _d(r["cantidad_salida"], D3),
-                "diferencia": _d(r["diferencia"], D3),
+                "cantidad_consumida": _d(r["cantidad_consumida"], D4),
+                "cantidad_salida": _d(r["cantidad_salida"], D4),
+                "diferencia": _d(r["diferencia"], D4),
                 "conciliado": abs(_d(r["diferencia"], D3)) == 0,
             }
             for r in conciliacion_rows
