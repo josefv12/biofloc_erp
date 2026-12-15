@@ -167,6 +167,57 @@ def obtener_costos_lote(db: Session, lote_id: int) -> CostosLoteOut:
         ORDER BY mi.fecha_hora, mi.id
     """), {"lote_id": lote_id}).mappings().all()
 
+    conciliacion_rows = db.execute(text("""
+        WITH consumos AS (
+            SELECT ab.producto_id, SUM(ab.cantidad) AS cantidad_consumida
+            FROM biofloc.aplicaciones_biofloc ab
+            WHERE ab.lote_id = :lote_id AND ab.producto_id IS NOT NULL AND ab.cantidad > 0
+            GROUP BY ab.producto_id
+            UNION ALL
+            SELECT ac.producto_id, SUM(ac.cantidad) AS cantidad_consumida
+            FROM biofloc.acondicionamientos_biofloc_estanque ac
+            WHERE ac.lote_id = :lote_id AND ac.producto_id IS NOT NULL AND ac.cantidad > 0
+            GROUP BY ac.producto_id
+        ),
+        consumo_por_producto AS (
+            SELECT producto_id, SUM(cantidad_consumida) AS cantidad_consumida
+            FROM consumos GROUP BY producto_id
+        ),
+        salidas AS (
+            SELECT mi.producto_id, SUM(mi.cantidad) AS cantidad_salida
+            FROM biofloc.movimientos_inventario mi
+            JOIN biofloc.tipos_movimiento_inventario tm
+              ON tm.id = mi.tipo_movimiento_id AND tm.afecta_stock = -1
+            WHERE
+                (mi.referencia_tipo = 'APLICACION_BIOFLOC' AND EXISTS (
+                    SELECT 1 FROM biofloc.aplicaciones_biofloc ab
+                    WHERE ab.id = mi.referencia_id AND ab.lote_id = :lote_id
+                ))
+                OR
+                (mi.referencia_tipo = 'ACONDICIONAMIENTO_BIOFLOC' AND EXISTS (
+                    SELECT 1 FROM biofloc.acondicionamientos_biofloc_estanque ac
+                    WHERE ac.id = mi.referencia_id AND ac.lote_id = :lote_id
+                ))
+            GROUP BY mi.producto_id
+        ),
+        productos_con_movimiento AS (
+            SELECT producto_id FROM consumo_por_producto
+            UNION
+            SELECT producto_id FROM salidas
+        )
+        SELECT p.id AS producto_id, p.nombre AS producto,
+            COALESCE(u.simbolo, '') AS unidad,
+            COALESCE(c.cantidad_consumida, 0) AS cantidad_consumida,
+            COALESCE(s.cantidad_salida, 0) AS cantidad_salida,
+            COALESCE(c.cantidad_consumida, 0) - COALESCE(s.cantidad_salida, 0) AS diferencia
+        FROM productos_con_movimiento pm
+        JOIN biofloc.productos p ON p.id = pm.producto_id
+        LEFT JOIN biofloc.unidades u ON u.id = p.unidad_id
+        LEFT JOIN consumo_por_producto c ON c.producto_id = p.id
+        LEFT JOIN salidas s ON s.producto_id = p.id
+        ORDER BY p.nombre
+    """), {"lote_id": lote_id}).mappings().all()
+
     gasto_rows = db.execute(text("""
         SELECT
             g.fecha::text AS fecha,
@@ -212,4 +263,16 @@ def obtener_costos_lote(db: Session, lote_id: int) -> CostosLoteOut:
         ventas=ventas, kg_vendidos=kg_vendidos, costo_ventas_estimado=costo_ventas,
         utilidad_bruta_estimada=utilidad, margen_bruto_estimado_pct=margen,
         detalle=detalle,
+        conciliacion_biofloc=[
+            {
+                "producto_id": int(r["producto_id"]),
+                "producto": str(r["producto"]),
+                "unidad": str(r["unidad"]) if r["unidad"] else None,
+                "cantidad_consumida": _d(r["cantidad_consumida"], D3),
+                "cantidad_salida": _d(r["cantidad_salida"], D3),
+                "diferencia": _d(r["diferencia"], D3),
+                "conciliado": abs(_d(r["diferencia"], D3)) == 0,
+            }
+            for r in conciliacion_rows
+        ],
     )
