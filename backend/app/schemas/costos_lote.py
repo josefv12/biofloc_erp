@@ -18,9 +18,9 @@ class ConciliacionBioflocItem(BaseModel):
     producto_id: int
     producto: str
     unidad: str | None = None
-    cantidad_consumida: Decimal = Field(..., max_digits=18, decimal_places=3)
-    cantidad_salida: Decimal = Field(..., max_digits=18, decimal_places=3)
-    diferencia: Decimal = Field(..., max_digits=18, decimal_places=3)
+    cantidad_consumida: Decimal = Field(..., max_digits=18, decimal_places=4)
+    cantidad_salida: Decimal = Field(..., max_digits=18, decimal_places=4)
+    diferencia: Decimal = Field(..., max_digits=18, decimal_places=4)
     conciliado: bool
 
 
