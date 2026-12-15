@@ -673,10 +673,10 @@ function CostoLoteCard({ costos, lote, modoOperativo = false }: { costos: Costos
             </section>
           ) : null}
           {detalle.length ? (
-            <div className="overflow-x-auto rounded-xl border border-[var(--bf-border)]">
+            <div className="max-h-[440px] overflow-auto rounded-xl border border-[var(--bf-border)]">
               <table className="min-w-full text-left text-sm">
-                <thead>
-                  <tr className="border-b border-[var(--bf-border)] bg-[var(--bf-chip)] text-xs text-[var(--bf-muted)]">
+                <thead className="sticky top-0 z-10 bg-[var(--bf-chip)]">
+                  <tr className="border-b border-[var(--bf-border)] text-xs text-[var(--bf-muted)]">
                     <th className="px-3 py-2 font-semibold">Fecha</th>
                     <th className="px-3 py-2 font-semibold">Categoría</th>
                     <th className="px-3 py-2 font-semibold">Concepto</th>
@@ -697,7 +697,7 @@ function CostoLoteCard({ costos, lote, modoOperativo = false }: { costos: Costos
                     </tr>
                   ))}
                 </tbody>
-                <tfoot>
+                <tfoot className="sticky bottom-0 z-10 bg-[var(--bf-chip)]">
                   <tr className="bg-[var(--bf-chip)]">
                     <td colSpan={5} className="px-3 py-2 text-right font-bold">TOTAL EJECUTADO</td>
                     <td className="px-3 py-2 text-right font-bold">$ {nd(costos?.costo_directo_lote, 2)}</td>
