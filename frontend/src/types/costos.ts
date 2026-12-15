@@ -31,4 +31,16 @@ export type CostosLote = {
   utilidad_bruta_estimada: string | number | null;
   margen_bruto_estimado_pct: string | number | null;
   detalle: CostoLoteDetalle[];
+  conciliacion_biofloc: ConciliacionBioflocItem[];
+};
+
+
+export type ConciliacionBioflocItem = {
+  producto_id: number;
+  producto: string;
+  unidad: string | null;
+  cantidad_consumida: string | number;
+  cantidad_salida: string | number;
+  diferencia: string | number;
+  conciliado: boolean;
 };
