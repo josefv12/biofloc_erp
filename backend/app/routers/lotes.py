@@ -34,7 +34,7 @@ def listar(estanque_id: Optional[int] = None, db: Session = Depends(get_db), cur
 
 @router.get("/{lote_id}/costos", response_model=CostosLoteOut, summary="Resumen de costos del lote")
 def costos(lote_id: int, db: Session = Depends(get_db), current_user: Usuario = Depends(get_current_user)):
-    _require_roles(current_user, db, {"ADMINISTRADOR", "TECNICO", "OPERARIO"})
+    _require_roles(current_user, db, {"ADMINISTRADOR", "TECNICO", "OPERARIO", "INTEGRACION_AQUACONTA"})
     return obtener_costos_lote(db, lote_id)
 
 
@@ -46,7 +46,7 @@ def registrar_siembra(lote_id: int, data: SiembraLoteCreate, db: Session = Depen
 
 @router.get("/{lote_id}", response_model=LoteOut, summary="Obtener lote")
 def obtener(lote_id: int, db: Session = Depends(get_db), current_user: Usuario = Depends(get_current_user)):
-    _require_roles(current_user, db, {"ADMINISTRADOR", "TECNICO", "OPERARIO"})
+    _require_roles(current_user, db, {"ADMINISTRADOR", "TECNICO", "OPERARIO", "INTEGRACION_AQUACONTA"})
     return svc.obtener_lote(db, lote_id)
 
 
