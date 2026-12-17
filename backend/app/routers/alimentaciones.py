@@ -47,12 +47,16 @@ def _require_roles(usuario: Usuario, db: Session, roles_permitidos: set[str]):
         "Se puede filtrar por lote_id. Acceso: todos los roles autenticados."
     ),
 )
+ROLES_LECTURA = {"ADMINISTRADOR", "TECNICO", "OPERARIO", "INTEGRACION_AQUACONTA"}
+ROLES_ESCRITURA = {"ADMINISTRADOR", "TECNICO", "OPERARIO"}
+
+
 def listar(
     lote_id: Optional[int] = None,
     db: Session = Depends(get_db),
     current_user: Usuario = Depends(get_current_user),
 ):
-    _require_roles(current_user, db, {"ADMINISTRADOR", "TECNICO", "OPERARIO"})
+    _require_roles(current_user, db, ROLES_LECTURA)
     return svc.listar_alimentaciones(db, lote_id=lote_id)
 
 
@@ -70,7 +74,7 @@ def obtener(
     db: Session = Depends(get_db),
     current_user: Usuario = Depends(get_current_user),
 ):
-    _require_roles(current_user, db, {"ADMINISTRADOR", "TECNICO", "OPERARIO"})
+    _require_roles(current_user, db, ROLES_LECTURA)
     return svc.obtener_alimentacion(db, alimentacion_id)
 
 
@@ -93,7 +97,7 @@ def crear(
     db: Session = Depends(get_db),
     current_user: Usuario = Depends(get_current_user),
 ):
-    _require_roles(current_user, db, {"ADMINISTRADOR", "TECNICO", "OPERARIO"})
+    _require_roles(current_user, db, ROLES_ESCRITURA)
     alimentacion = svc.crear_alimentacion(db, data, current_user.id)
     stock = obtener_stock_producto(db, data.producto_id)
     result = AlimentacionConStockOut.model_validate(alimentacion)
