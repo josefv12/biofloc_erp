@@ -64,7 +64,7 @@ def obtener(
     db: Session = Depends(get_db),
     current_user: Usuario = Depends(get_current_user),
 ):
-    _require_roles(current_user, db, ROLES_ESCRITURA)
+    _require_roles(current_user, db, ROLES_LECTURA)
     return svc.obtener_movimiento_inventario(db, movimiento_id)
 
 
@@ -74,5 +74,5 @@ def crear(
     db: Session = Depends(get_db),
     current_user: Usuario = Depends(get_current_user),
 ):
-    _require_roles(current_user, db, ROLES_TODOS)
+    _require_roles(current_user, db, ROLES_ESCRITURA)
     return svc.crear_movimiento_inventario(db, data, usuario_id=current_user.id)
