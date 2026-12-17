@@ -57,7 +57,7 @@ def obtener(
     db: Session = Depends(get_db),
     current_user: Usuario = Depends(get_current_user),
 ):
-    _require_roles(current_user, db, ROLES_ESCRITURA)
+    _require_roles(current_user, db, ROLES_LECTURA)
     return svc.obtener_gasto(db, gasto_id)
 
 
@@ -67,5 +67,5 @@ def crear(
     db: Session = Depends(get_db),
     current_user: Usuario = Depends(get_current_user),
 ):
-    _require_roles(current_user, db, ROLES_TODOS)
+    _require_roles(current_user, db, ROLES_ESCRITURA)
     return svc.crear_gasto(db, data, usuario_id=current_user.id)
