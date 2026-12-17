@@ -54,7 +54,7 @@ def disponibilidad(
     db: Session = Depends(get_db),
     current_user: Usuario = Depends(get_current_user),
 ):
-    _require_roles(current_user, db, ROLES_ESCRITURA)
+    _require_roles(current_user, db, ROLES_LECTURA)
     row = db.execute(
         text("""
             SELECT lote_id, lote_codigo, cosechado_kg, vendido_kg, disponible_kg
@@ -80,7 +80,7 @@ def obtener(
     db: Session = Depends(get_db),
     current_user: Usuario = Depends(get_current_user),
 ):
-    _require_roles(current_user, db, ROLES_TODOS)
+    _require_roles(current_user, db, ROLES_LECTURA)
     return svc.obtener_venta(db, venta_id)
 
 
@@ -90,5 +90,5 @@ def crear(
     db: Session = Depends(get_db),
     current_user: Usuario = Depends(get_current_user),
 ):
-    _require_roles(current_user, db, ROLES_TODOS)
+    _require_roles(current_user, db, ROLES_ESCRITURA)
     return svc.crear_venta(db, data, usuario_id=current_user.id)
