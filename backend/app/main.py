@@ -177,3 +177,45 @@ def health_check(db: Session = Depends(get_db)):
         "api": "ok",
         "database": db_status,
     }
+
+
+@app.on_event("startup")
+def provision_aquaconta_integration_account():
+    """Create the dedicated read-only AquaConta service account when configured."""
+    email = (settings.aquaconta_integration_email or "").strip().lower()
+    password = settings.aquaconta_integration_password or ""
+    if not email and not password:
+        return
+    if not email or len(password) < 32:
+        raise RuntimeError("AquaConta integration credentials are incomplete or too weak.")
+
+    db = SessionLocal()
+    try:
+        role = db.query(Rol).filter(Rol.nombre == "INTEGRACION_AQUACONTA").first()
+        if role is None:
+            role = Rol(
+                nombre="INTEGRACION_AQUACONTA",
+                descripcion="Cuenta técnica de solo lectura para AquaConta",
+                activo=True,
+            )
+            db.add(role)
+            db.flush()
+
+        user = db.query(Usuario).filter(Usuario.correo == email).first()
+        if user is None:
+            user = Usuario(
+                nombre=settings.aquaconta_integration_name,
+                correo=email,
+                password_hash=get_password_hash(password),
+                rol_id=role.id,
+                activo=True,
+            )
+            db.add(user)
+        elif user.rol_id != role.id or not user.activo:
+            raise RuntimeError("Existing AquaConta integration account is inactive or has an unexpected role.")
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
+    finally:
+        db.close()
