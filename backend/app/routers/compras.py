@@ -62,7 +62,7 @@ def obtener(
     db: Session = Depends(get_db),
     current_user: Usuario = Depends(get_current_user),
 ):
-    _require_roles(current_user, db, ROLES_ESCRITURA)
+    _require_roles(current_user, db, ROLES_LECTURA)
     c = svc.obtener_compra(db, compra_id)
     movs = svc.obtener_movimientos_asociados(db, compra_id)
     return CompraDetalleOut(
@@ -84,7 +84,7 @@ def crear(
     db: Session = Depends(get_db),
     current_user: Usuario = Depends(get_current_user),
 ):
-    _require_roles(current_user, db, ROLES_TODOS)
+    _require_roles(current_user, db, ROLES_ESCRITURA)
     return svc.crear_compra(db, data, usuario_id=current_user.id)
 
 
@@ -95,5 +95,5 @@ def editar(
     db: Session = Depends(get_db),
     current_user: Usuario = Depends(get_current_user),
 ):
-    _require_roles(current_user, db, ROLES_TODOS)
+    _require_roles(current_user, db, ROLES_ESCRITURA)
     return svc.editar_compra(db, compra_id, data, usuario_id=current_user.id)
