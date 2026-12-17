@@ -72,7 +72,7 @@ def obtener(
     db: Session = Depends(get_db),
     current_user: Usuario = Depends(get_current_user),
 ):
-    _require_roles(current_user, db, ROLES_ESCRITURA)
+    _require_roles(current_user, db, ROLES_LECTURA)
     return svc.obtener_aplicacion_biofloc(db, aplicacion_id)
 
 
@@ -94,7 +94,7 @@ def crear(
     db: Session = Depends(get_db),
     current_user: Usuario = Depends(get_current_user),
 ):
-    _require_roles(current_user, db, ROLES_PERMITIDOS)
+    _require_roles(current_user, db, ROLES_ESCRITURA)
     aplicacion = svc.crear_aplicacion_biofloc(db, data, usuario_id=current_user.id)
     result = AplicacionBioflocConStockOut.model_validate(aplicacion)
     if data.producto_id and data.cantidad and data.cantidad > 0:
