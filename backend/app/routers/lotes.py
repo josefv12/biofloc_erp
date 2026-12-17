@@ -28,7 +28,7 @@ def _require_roles(usuario: Usuario, db: Session, roles_permitidos: set[str]):
 
 @router.get("/", response_model=list[LoteOut], summary="Listar lotes")
 def listar(estanque_id: Optional[int] = None, db: Session = Depends(get_db), current_user: Usuario = Depends(get_current_user)):
-    _require_roles(current_user, db, {"ADMINISTRADOR", "TECNICO", "OPERARIO"})
+    _require_roles(current_user, db, {"ADMINISTRADOR", "TECNICO", "OPERARIO", "INTEGRACION_AQUACONTA"})
     return svc.listar_lotes(db, estanque_id)
 
 
