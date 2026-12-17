@@ -11,7 +11,8 @@ from app.services import gasto_service as svc
 
 router = APIRouter()
 
-ROLES_TODOS = {"ADMINISTRADOR", "TECNICO", "OPERARIO"}
+ROLES_LECTURA = {"ADMINISTRADOR", "TECNICO", "OPERARIO", "INTEGRACION_AQUACONTA"}
+ROLES_ESCRITURA = {"ADMINISTRADOR", "TECNICO", "OPERARIO"}
 
 
 def _require_roles(usuario: Usuario, db: Session, roles_permitidos: set[str]):
@@ -37,7 +38,7 @@ def listar(
     db: Session = Depends(get_db),
     current_user: Usuario = Depends(get_current_user),
 ):
-    _require_roles(current_user, db, ROLES_TODOS)
+    _require_roles(current_user, db, ROLES_LECTURA)
     return svc.listar_gastos(
         db,
         fecha_desde=fecha_desde,
@@ -56,7 +57,7 @@ def obtener(
     db: Session = Depends(get_db),
     current_user: Usuario = Depends(get_current_user),
 ):
-    _require_roles(current_user, db, ROLES_TODOS)
+    _require_roles(current_user, db, ROLES_ESCRITURA)
     return svc.obtener_gasto(db, gasto_id)
 
 
