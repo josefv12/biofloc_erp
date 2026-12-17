@@ -20,7 +20,8 @@ from app.services import movimiento_inventario_service as svc
 
 router = APIRouter()
 
-ROLES_TODOS = {"ADMINISTRADOR", "TECNICO", "OPERARIO"}
+ROLES_LECTURA = {"ADMINISTRADOR", "TECNICO", "OPERARIO", "INTEGRACION_AQUACONTA"}
+ROLES_ESCRITURA = {"ADMINISTRADOR", "TECNICO", "OPERARIO"}
 
 
 def _require_roles(usuario: Usuario, db: Session, roles_permitidos: set[str]):
@@ -45,7 +46,7 @@ def listar(
     db: Session = Depends(get_db),
     current_user: Usuario = Depends(get_current_user),
 ):
-    _require_roles(current_user, db, ROLES_TODOS)
+    _require_roles(current_user, db, ROLES_LECTURA)
     return svc.listar_movimientos_inventario(
         db,
         producto_id=producto_id,
@@ -63,7 +64,7 @@ def obtener(
     db: Session = Depends(get_db),
     current_user: Usuario = Depends(get_current_user),
 ):
-    _require_roles(current_user, db, ROLES_TODOS)
+    _require_roles(current_user, db, ROLES_ESCRITURA)
     return svc.obtener_movimiento_inventario(db, movimiento_id)
 
 
