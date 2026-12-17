@@ -38,6 +38,10 @@ def _require_roles(usuario: Usuario, db: Session, roles_permitidos: set[str]):
 # ---------------------------------------------------------------------------
 # GET /api/v1/alimentaciones
 # ---------------------------------------------------------------------------
+ROLES_LECTURA = {"ADMINISTRADOR", "TECNICO", "OPERARIO", "INTEGRACION_AQUACONTA"}
+ROLES_ESCRITURA = {"ADMINISTRADOR", "TECNICO", "OPERARIO"}
+
+
 @router.get(
     "/",
     response_model=list[AlimentacionOut],
@@ -47,10 +51,6 @@ def _require_roles(usuario: Usuario, db: Session, roles_permitidos: set[str]):
         "Se puede filtrar por lote_id. Acceso: todos los roles autenticados."
     ),
 )
-ROLES_LECTURA = {"ADMINISTRADOR", "TECNICO", "OPERARIO", "INTEGRACION_AQUACONTA"}
-ROLES_ESCRITURA = {"ADMINISTRADOR", "TECNICO", "OPERARIO"}
-
-
 def listar(
     lote_id: Optional[int] = None,
     db: Session = Depends(get_db),
