@@ -10,7 +10,10 @@ from sqlalchemy.orm import Session
 from sqlalchemy import text
 
 from app.core.config import get_settings
-from app.core.database import get_db
+from app.core.database import get_db, SessionLocal
+from app.core.security import get_password_hash
+from app.models.rol import Rol
+from app.models.usuario import Usuario
 from app.routers import (
     auth,
     estanques,
