@@ -7,7 +7,7 @@ from decimal import Decimal
 class MovimientoInventarioBase(BaseModel):
     producto_id: int
     tipo_movimiento_id: int
-    cantidad: Decimal = Field(..., gt=0, max_digits=12, decimal_places=3)
+    cantidad: Decimal = Field(..., gt=0, max_digits=14, decimal_places=6)
     fecha_hora: Optional[datetime] = None
     referencia_tipo: Optional[str] = Field(None, max_length=40)
     referencia_id: Optional[int] = None
