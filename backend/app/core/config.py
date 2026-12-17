@@ -33,6 +33,11 @@ class Settings(BaseSettings):
     jwt_algorithm: str = "HS256"
     jwt_access_token_expire_minutes: int = 60
 
+    # Credenciales de provisionamiento inicial para la integración de AquaConta.
+    aquaconta_integration_email: Optional[str] = None
+    aquaconta_integration_password: Optional[str] = None
+    aquaconta_integration_name: str = "AquaConta Integration"
+
     @field_validator("jwt_secret_key")
     @classmethod
     def jwt_secret_no_vacio(cls, v: str) -> str:
