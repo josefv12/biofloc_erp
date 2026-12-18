@@ -51,7 +51,7 @@ def listar(
     db: Session = Depends(get_db),
     current_user: Usuario = Depends(get_current_user),
 ):
-    _require_roles(current_user, db, {"ADMINISTRADOR", "TECNICO", "OPERARIO"})
+    _require_roles(current_user, db, {"ADMINISTRADOR", "TECNICO", "OPERARIO", "INTEGRACION_AQUACONTA"})
     return svc.listar_mortalidades(db, lote_id=lote_id)
 
 
