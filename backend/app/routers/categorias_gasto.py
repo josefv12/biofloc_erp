@@ -12,7 +12,7 @@ from app.services import categoria_gasto_service as svc
 
 router = APIRouter()
 
-ROLES_LECTURA = {"ADMINISTRADOR", "TECNICO", "OPERARIO"}
+ROLES_LECTURA = {"ADMINISTRADOR", "TECNICO", "OPERARIO", "INTEGRACION_AQUACONTA"}
 ROLES_ESCRITURA = {"ADMINISTRADOR", "TECNICO"}
 
 
