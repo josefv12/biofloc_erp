@@ -50,5 +50,7 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - name: Instalar dependencias
         run: npm ci
+      - name: Auditar dependencias
+        run: npm audit --audit-level=moderate
       - name: Compilar TypeScript y Vite
         run: npm run build
