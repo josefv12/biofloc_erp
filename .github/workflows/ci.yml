@@ -35,6 +35,7 @@ jobs:
           tests/test_referencia_produccion_precedencia.py
           tests/test_alimentacion_referencia.py
           tests/test_correcciones_integridad.py
+          tests/test_aquaconta_readonly_rbac.py
 
   frontend:
     runs-on: ubuntu-latest
