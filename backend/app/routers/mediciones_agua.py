@@ -12,7 +12,8 @@ from app.services.auth_service import get_current_user
 from app.services import medicion_agua_service as svc
 
 router = APIRouter()
-ROLES_PERMITIDOS = {"ADMINISTRADOR", "TECNICO", "OPERARIO"}
+ROLES_LECTURA = {"ADMINISTRADOR", "TECNICO", "OPERARIO", "INTEGRACION_AQUACONTA"}
+ROLES_ESCRITURA = {"ADMINISTRADOR", "TECNICO", "OPERARIO"}
 
 def _require_roles(usuario: Usuario, db: Session, roles_permitidos: set[str]):
     from app.models.rol import Rol
@@ -22,12 +23,12 @@ def _require_roles(usuario: Usuario, db: Session, roles_permitidos: set[str]):
 
 @router.get("/", response_model=list[MedicionAguaOut])
 def listar(lote_id: Optional[int] = None, parametro_id: Optional[int] = None, db: Session = Depends(get_db), current_user: Usuario = Depends(get_current_user)):
-    _require_roles(current_user, db, ROLES_PERMITIDOS)
+    _require_roles(current_user, db, ROLES_LECTURA)
     return svc.listar_mediciones_agua(db, lote_id=lote_id, parametro_id=parametro_id)
 
 @router.get("/{medicion_id}", response_model=MedicionAguaOut)
 def obtener(medicion_id: int, db: Session = Depends(get_db), current_user: Usuario = Depends(get_current_user)):
-    _require_roles(current_user, db, ROLES_PERMITIDOS)
+    _require_roles(current_user, db, ROLES_ESCRITURA)
     return svc.obtener_medicion_agua(db, medicion_id)
 
 @router.post("/", response_model=MedicionAguaOut, status_code=status.HTTP_201_CREATED)
