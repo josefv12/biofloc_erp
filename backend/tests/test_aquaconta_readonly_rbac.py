@@ -158,3 +158,109 @@ def test_aquaconta_role_cannot_write_any_synced_source_endpoint(
         endpoint(**kwargs, db=_DB, current_user=_INTEGRATION_USER)
 
     assert exc.value.status_code == 403
+
+
+def test_startup_provisioning_rotates_existing_aquaconta_password(monkeypatch):
+    from types import SimpleNamespace
+    import app.main as main
+
+    role = SimpleNamespace(id=3)
+    user = SimpleNamespace(
+        id=8, rol_id=3, activo=True, password_hash="old-hash", nombre="Old name"
+    )
+
+    class Query:
+        def __init__(self, value):
+            self.value = value
+
+        def filter(self, *_args, **_kwargs):
+            return self
+
+        def first(self):
+            return self.value
+
+    class Session:
+        def query(self, model):
+            return Query(role if model is main.Rol else user)
+
+        def commit(self):
+            pass
+
+        def rollback(self):
+            pass
+
+        def close(self):
+            pass
+
+    session = Session()
+    monkeypatch.setattr(main, "SessionLocal", lambda: session)
+    monkeypatch.setattr(
+        main,
+        "settings",
+        SimpleNamespace(
+            aquaconta_integration_email="aquaconta-staging@example.test",
+            aquaconta_integration_password="new-strong-secret-value-1234567890",
+            aquaconta_integration_name="AquaConta Staging",
+        ),
+    )
+    monkeypatch.setattr(main, "verify_password", lambda _plain, _hashed: False)
+    monkeypatch.setattr(main, "get_password_hash", lambda _plain: "new-hash")
+
+    main.provision_aquaconta_integration_account()
+
+    assert user.password_hash == "new-hash"
+    assert user.nombre == "AquaConta Staging"
+
+
+def test_startup_provisioning_keeps_matching_aquaconta_password_hash(monkeypatch):
+    from types import SimpleNamespace
+    import app.main as main
+
+    role = SimpleNamespace(id=3)
+    user = SimpleNamespace(
+        id=8, rol_id=3, activo=True, password_hash="matching-hash", nombre="Old name"
+    )
+
+    class Query:
+        def __init__(self, value):
+            self.value = value
+
+        def filter(self, *_args, **_kwargs):
+            return self
+
+        def first(self):
+            return self.value
+
+    class Session:
+        def query(self, model):
+            return Query(role if model is main.Rol else user)
+
+        def commit(self):
+            pass
+
+        def rollback(self):
+            pass
+
+        def close(self):
+            pass
+
+    session = Session()
+    monkeypatch.setattr(main, "SessionLocal", lambda: session)
+    monkeypatch.setattr(
+        main,
+        "settings",
+        SimpleNamespace(
+            aquaconta_integration_email="aquaconta-staging@example.test",
+            aquaconta_integration_password="same-strong-secret-value-1234567890",
+            aquaconta_integration_name="AquaConta Staging",
+        ),
+    )
+    monkeypatch.setattr(main, "verify_password", lambda _plain, _hashed: True)
+    monkeypatch.setattr(
+        main, "get_password_hash", lambda _plain: pytest.fail("Hash should not be replaced")
+    )
+
+    main.provision_aquaconta_integration_account()
+
+    assert user.password_hash == "matching-hash"
+    assert user.nombre == "AquaConta Staging"
