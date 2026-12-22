@@ -11,7 +11,7 @@ from sqlalchemy import text
 
 from app.core.config import get_settings
 from app.core.database import get_db, SessionLocal
-from app.core.security import get_password_hash
+from app.core.security import get_password_hash, verify_password
 from app.models.rol import Rol
 from app.models.usuario import Usuario
 from app.routers import (
@@ -216,6 +216,13 @@ def provision_aquaconta_integration_account():
             db.add(user)
         elif user.rol_id != role.id or not user.activo:
             raise RuntimeError("Existing AquaConta integration account is inactive or has an unexpected role.")
+        else:
+            # Rotate the stored hash when the configured secret changes. This
+            # keeps Render environment-variable rotation effective for an
+            # already-provisioned technical account without changing its role.
+            user.nombre = settings.aquaconta_integration_name
+            if not user.password_hash or not verify_password(password, user.password_hash):
+                user.password_hash = get_password_hash(password)
         db.commit()
     except Exception:
         db.rollback()
