@@ -22,7 +22,7 @@ from app.services.auth_service import get_current_user
 from app.services import referencia_produccion_service as svc
 
 router = APIRouter()
-ROLES_LECTURA = {"ADMINISTRADOR", "TECNICO", "OPERARIO"}
+ROLES_LECTURA = {"ADMINISTRADOR", "TECNICO", "OPERARIO", "INTEGRACION_AQUACONTA"}
 ROLES_ESCRITURA = {"ADMINISTRADOR"}
 
 
