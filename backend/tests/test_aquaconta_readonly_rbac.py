@@ -90,3 +90,71 @@ def test_aquaconta_role_is_rejected_from_every_write_endpoint(
         endpoint(**kwargs, db=_DB, current_user=_INTEGRATION_USER)
 
     assert exc.value.status_code == 403
+
+
+# Endpoints consumed by the synchronization service, beyond the catalog routes.
+SOURCE_READ_CASES = [
+    ("lotes", "listar", "svc", "listar_lotes", {}),
+    ("lotes", "costos", "module", "obtener_costos_lote", {"lote_id": 1}),
+    ("lotes", "obtener", "svc", "obtener_lote", {"lote_id": 1}),
+    ("acondicionamientos_biofloc_estanque", "listar", "svc", "listar_por_lote", {"lote_id": 1}),
+    ("productos", "listar_stock", "svc", "listar_stock_productos", {}),
+    ("categorias_gasto", "listar", "svc", "listar_categorias_gasto", {}),
+    ("alimentaciones", "listar", "svc", "listar_alimentaciones", {}),
+    ("aplicaciones_biofloc", "listar", "svc", "listar_aplicaciones_biofloc", {}),
+    ("compras", "listar", "svc", "listar_compras", {}),
+    ("movimientos_inventario", "listar", "svc", "listar_movimientos_inventario", {}),
+    ("gastos", "listar", "svc", "listar_gastos", {}),
+    ("cosechas", "listar", "svc", "listar_cosechas", {}),
+    ("ventas", "listar", "svc", "listar_ventas", {}),
+]
+
+
+@pytest.mark.parametrize(
+    "module_name,endpoint_name,target,service_name,kwargs",
+    SOURCE_READ_CASES,
+)
+def test_aquaconta_role_can_read_every_sync_source_endpoint(
+    monkeypatch, module_name, endpoint_name, target, service_name, kwargs
+):
+    module = import_module(f"app.routers.{module_name}")
+    owner = module if target == "module" else module.svc
+    monkeypatch.setattr(owner, service_name, lambda *_args, **_kwargs: [])
+    endpoint = getattr(module, endpoint_name)
+
+    result = endpoint(**kwargs, db=_DB, current_user=_INTEGRATION_USER)
+
+    assert result == []
+
+
+SOURCE_WRITE_CASES = [
+    ("acondicionamientos_biofloc_estanque", "crear", {"data": object()}),
+    ("lotes", "crear", {"data": object()}),
+    ("lotes", "actualizar", {"lote_id": 1, "data": object()}),
+    ("lotes", "registrar_siembra", {"lote_id": 1, "data": object()}),
+    ("productos", "crear", {"data": object()}),
+    ("productos", "actualizar", {"producto_id": 1, "data": object()}),
+    ("categorias_gasto", "crear", {"data": object()}),
+    ("categorias_gasto", "actualizar", {"categoria_id": 1, "data": object()}),
+    ("alimentaciones", "crear", {"data": object()}),
+    ("aplicaciones_biofloc", "crear", {"data": object()}),
+    ("compras", "crear", {"data": object()}),
+    ("compras", "editar", {"compra_id": 1, "data": object()}),
+    ("movimientos_inventario", "crear", {"data": object()}),
+    ("gastos", "crear", {"data": object()}),
+    ("cosechas", "crear", {"data": object()}),
+    ("ventas", "crear", {"data": object()}),
+]
+
+
+@pytest.mark.parametrize("module_name,endpoint_name,kwargs", SOURCE_WRITE_CASES)
+def test_aquaconta_role_cannot_write_any_synced_source_endpoint(
+    module_name, endpoint_name, kwargs
+):
+    module = import_module(f"app.routers.{module_name}")
+    endpoint = getattr(module, endpoint_name)
+
+    with pytest.raises(HTTPException) as exc:
+        endpoint(**kwargs, db=_DB, current_user=_INTEGRATION_USER)
+
+    assert exc.value.status_code == 403
