@@ -19,7 +19,7 @@ from app.services import tipo_movimiento_inventario_service as svc
 
 router = APIRouter()
 
-ROLES_LECTURA = {"ADMINISTRADOR", "TECNICO", "OPERARIO"}
+ROLES_LECTURA = {"ADMINISTRADOR", "TECNICO", "OPERARIO", "INTEGRACION_AQUACONTA"}
 ROLES_ESCRITURA = {"ADMINISTRADOR", "TECNICO"}
 
 
