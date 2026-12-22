@@ -28,10 +28,10 @@ def listar(lote_id: Optional[int] = None, db: Session = Depends(get_db), current
 
 @router.get("/{medicion_id}", response_model=MedicionBioflocOut)
 def obtener(medicion_id: int, db: Session = Depends(get_db), current_user: Usuario = Depends(get_current_user)):
-    _require_roles(current_user, db, ROLES_ESCRITURA)
+    _require_roles(current_user, db, ROLES_LECTURA)
     return svc.obtener_medicion_biofloc(db, medicion_id)
 
 @router.post("/", response_model=MedicionBioflocOut, status_code=status.HTTP_201_CREATED)
 def crear(data: MedicionBioflocCreate, db: Session = Depends(get_db), current_user: Usuario = Depends(get_current_user)):
-    _require_roles(current_user, db, ROLES_PERMITIDOS)
+    _require_roles(current_user, db, ROLES_ESCRITURA)
     return svc.crear_medicion_biofloc(db, data, usuario_id=current_user.id)
