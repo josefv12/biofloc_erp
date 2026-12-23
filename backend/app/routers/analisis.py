@@ -17,7 +17,7 @@ from app.services.auth_service import get_current_user
 from app.services import analisis_service as svc
 
 router = APIRouter()
-ROLES_LECTURA = {"ADMINISTRADOR", "TECNICO", "OPERARIO"}
+ROLES_LECTURA = {"ADMINISTRADOR", "TECNICO", "OPERARIO", "INTEGRACION_AQUACONTA"}
 
 
 def _require_roles(usuario: Usuario, db: Session, roles_permitidos: set[str]):
