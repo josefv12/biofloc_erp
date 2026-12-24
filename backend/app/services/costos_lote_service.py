@@ -107,6 +107,7 @@ def obtener_costos_lote(db: Session, lote_id: int) -> CostosLoteOut:
                 SELECT SUM(g.valor)
                 FROM biofloc.gastos g
                 WHERE g.estanque_id = :estanque_id
+                  AND g.lote_id IS NULL
             ), 0) AS costos_estanque
     """), {"lote_id": lote_id, "estanque_id": lote["estanque_id"]}).mappings().one()
 
@@ -114,12 +115,10 @@ def obtener_costos_lote(db: Session, lote_id: int) -> CostosLoteOut:
     alevinos = _d(row["alevinos"], D2)
     biofloc_insumos = _d(row["biofloc_insumos"], D2)
     otros = _d(row["otros_costos"], D2)
-    # Los insumos Biofloc salen de inventario como costo directo del lote.
-    # Se agregan a otros_costos_directos para no dejar ese consumo fuera
-    # del costo por kg sin romper el contrato actual de la API.
-    otros_sin_biofloc = otros
-    otros = otros_sin_biofloc + biofloc_insumos
-    directo = alimento + alevinos + otros
+    # Cada componente se expone una sola vez: Biofloc tiene su propio campo.
+    # El total directo suma alimento, alevinos, insumos Biofloc y otros gastos
+    # del lote sin duplicar la presentación de los componentes.
+    directo = alimento + alevinos + biofloc_insumos + otros
     kg_cosechados = _d(row["kg_cosechados"], D3)
     kg_vendidos = _d(row["kg_vendidos"], D3)
     costo_por_kg = (directo / kg_cosechados).quantize(D2, rounding=ROUND_HALF_UP) if kg_cosechados > 0 else None
